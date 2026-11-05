@@ -1,0 +1,131 @@
+-- 1. Xóa Database cũ nếu đã tồn tại và tạo lại mới
+USE master;
+GO
+IF EXISTS (SELECT * FROM sys.databases WHERE name = 'SocialModerationDB')
+BEGIN
+    ALTER DATABASE SocialModerationDB SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE SocialModerationDB;
+END
+GO
+
+CREATE DATABASE SocialModerationDB;
+GO
+USE SocialModerationDB;
+GO
+
+-- 2. Bảng Users (Tài khoản người dùng)
+CREATE TABLE Users (
+    user_id INT IDENTITY(1,1) PRIMARY KEY,
+    username NVARCHAR(50) NOT NULL UNIQUE,
+    display_name NVARCHAR(100) NOT NULL,
+    avatar_url NVARCHAR(255) NULL,
+    status NVARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'warned', 'restricted', 'banned')),
+    created_at DATETIME NOT NULL DEFAULT GETDATE(),
+    updated_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+-- 3. Bảng Videos (Phiên bản mở rộng hỗ trợ App kiểu TikTok)
+CREATE TABLE Videos (
+    video_id INT IDENTITY(1,1) PRIMARY KEY,
+    owner_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id) ON DELETE CASCADE,
+    title NVARCHAR(255) NOT NULL,
+    description NVARCHAR(MAX) NULL,             -- Nội dung mô tả video (Caption)
+    video_url NVARCHAR(255) NULL,               -- Link tới file MP4 (trên S3, Firebase...)
+    thumbnail_url NVARCHAR(255) NULL,           -- Link ảnh bìa video 
+    duration INT NULL,                          -- Thời lượng video (giây)
+    views_count INT NOT NULL DEFAULT 0,
+    likes_count INT NOT NULL DEFAULT 0,
+    status NVARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('pending', 'active', 'flagged', 'banned')), -- Admin kiểm duyệt video
+    created_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+-- 4. Bảng Comments (Bình luận)
+CREATE TABLE Comments (
+    comment_id INT IDENTITY(1,1) PRIMARY KEY,
+    video_id INT NOT NULL FOREIGN KEY REFERENCES Videos(video_id) ON DELETE CASCADE,
+    author_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id),
+    content NVARCHAR(MAX) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+-- 5. Bảng AI_Analysis (Kết quả phân tích từ AI)
+CREATE TABLE AI_Analysis (
+    analysis_id INT IDENTITY(1,1) PRIMARY KEY,
+    comment_id INT NOT NULL UNIQUE FOREIGN KEY REFERENCES Comments(comment_id) ON DELETE CASCADE,
+    predicted_label NVARCHAR(50) NOT NULL, 
+    toxic_score FLOAT NOT NULL CHECK (toxic_score BETWEEN 0.0 AND 1.0),
+    confidence FLOAT NOT NULL CHECK (confidence BETWEEN 0.0 AND 1.0),
+    is_flagged BIT NOT NULL DEFAULT 0,
+    analyzed_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+-- 6. Bảng Risk_Assessments (Điểm rủi ro tài khoản)
+CREATE TABLE Risk_Assessments (
+    assessment_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id) ON DELETE CASCADE,
+    risk_score FLOAT NOT NULL DEFAULT 0.0,
+    risk_level NVARCHAR(20) NOT NULL DEFAULT 'LOW' CHECK (risk_level IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')),
+    total_violations INT NOT NULL DEFAULT 0,
+    last_evaluated_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+-- 7. Bảng Admin_Users (Tài khoản quản trị viên)
+CREATE TABLE Admin_Users (
+    admin_id INT IDENTITY(1,1) PRIMARY KEY,
+    username NVARCHAR(50) NOT NULL UNIQUE,
+    email NVARCHAR(100) NOT NULL UNIQUE,
+    password_hash NVARCHAR(255) NOT NULL,
+    full_name NVARCHAR(100) NOT NULL,
+    role NVARCHAR(20) NOT NULL DEFAULT 'moderator' CHECK (role IN ('super_admin', 'moderator')),
+    created_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+-- 8. Bảng Warnings (Cảnh báo chờ Admin duyệt)
+CREATE TABLE Warnings (
+    warning_id INT IDENTITY(1,1) PRIMARY KEY,
+    comment_id INT NOT NULL FOREIGN KEY REFERENCES Comments(comment_id),
+    user_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id),
+    analysis_id INT NOT NULL FOREIGN KEY REFERENCES AI_Analysis(analysis_id),
+    priority NVARCHAR(20) NOT NULL DEFAULT 'MEDIUM' CHECK (priority IN ('LOW', 'MEDIUM', 'HIGH')),
+    status NVARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+    created_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+-- 9. Bảng Violations (Vi phạm đã xác nhận)
+CREATE TABLE Violations (
+    violation_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id),
+    comment_id INT NULL FOREIGN KEY REFERENCES Comments(comment_id),
+    violation_type NVARCHAR(50) NOT NULL,
+    severity INT NOT NULL CHECK (severity BETWEEN 1 AND 5),
+    confirmed_by INT NOT NULL FOREIGN KEY REFERENCES Admin_Users(admin_id),
+    created_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+-- 10. Bảng Moderation_Actions (Lịch sử xử lý vi phạm tài khoản)
+CREATE TABLE Moderation_Actions (
+    action_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id),
+    admin_id INT NOT NULL FOREIGN KEY REFERENCES Admin_Users(admin_id),
+    action_type NVARCHAR(30) NOT NULL CHECK (action_type IN ('WARNING', 'RESTRICT_COMMENT', 'BAN_TEMPORARY', 'BAN_PERMANENT', 'UNBAN')),
+    reason NVARCHAR(MAX) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+-- 11. Bảng Audit_Logs (Nhật ký quản trị)
+CREATE TABLE Audit_Logs (
+    log_id INT IDENTITY(1,1) PRIMARY KEY,
+    admin_id INT NOT NULL FOREIGN KEY REFERENCES Admin_Users(admin_id),
+    action_name NVARCHAR(100) NOT NULL,
+    target_entity NVARCHAR(50) NOT NULL,
+    target_id INT NOT NULL,
+    details NVARCHAR(MAX) NULL,
+    timestamp DATETIME NOT NULL DEFAULT GETDATE()
+);
+GO
+
+-- Tạo Index để tối ưu truy vấn
+CREATE INDEX IX_Comments_VideoId ON Comments(video_id);
+CREATE INDEX IX_AI_Analysis_Flagged ON AI_Analysis(is_flagged);
+CREATE INDEX IX_Risk_User ON Risk_Assessments(user_id);
+GO
