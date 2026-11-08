@@ -14,6 +14,7 @@ text,label
 "Sản phẩm chất lượng cao, đúng chuẩn hàng real",0
 "Review chân thực, ngắn gọn dễ hiểu",0
 "Cảm ơn tác giả đã lan tỏa năng lượng tích cực",0
+"Bài viết hay lắm shop ơi, giao hàng đóng gói kỹ",0
 "Đồ ngu học, viết code ngu như bò mà cũng đòi làm clip",1
 "Thằng này phát ngôn cringe thực sự, trash content",1
 "Nói chuyện hãm lìn vãi, cút đi cho sạch",1
@@ -28,6 +29,11 @@ text,label
 "Đúng là thể loại ngáo ngơ, đồ hèn hạ",1
 "Xúc phạm người xem vãi, cút đi cho trống đất",1
 "Hãm quắn đít, clip rác rưởi mà cũng đòi lên xu hướng",1
+"Nói chuyện như cứt, dở vãi cờ lờ",1
+"Đồ cứt ngâm, nhìn phát gớm",1
+"Nội dung như cứt thối mà cũng đăng",1
+"Viết code ngu như cún, dẹp kênh đi",1
+"Đm thằng hãm vãi lìn, biến đi",1
 "Body shaming vãi, nhìn mặt dâm tà biến thái",2
 "Phẫu thuật lỗi à mà nhìn quái thai thế",2
 "Nhìn mập lùn xấu xí hãm lìn vãi",2
@@ -48,3 +54,390 @@ text,label
 "Bắt hết bọn này lại rồi thiêu sống đi",3
 "Chủ nghĩa cực đoan này cần phải bị tiêu diệt",3
 "Đồ phản quốc hại dân, ra đường xe đụng chết mày đi",3
+"Thôi chuyện cũ rồi bỏ đi bạn ơi",0
+"Mấy chuyện nhỏ nhặt này thôi bỏ đi cho xong",0
+"Bỏ đi làm lại từ đầu không sao đâu",0
+"Mày bị khùng hả, phát ngôn ngáo vãi",1
+"Đồ khùng điên, biến đi cho sạch",1
+"Mày đúng là đồ bỏ đi, loại rác rưởi",1
+"Loại bất tài đồ bỏ đi xã hội",1
+"tôi bị khùng mà, quên mất tiêu",0
+"dạo này tao bị khùng hay sao á, tự dưng đi mua cái này",0
+"bị khùng hả mày, tự nhiên làm vậy",0
+"trời ơi chắc tui khùng mất thôi",0
+"cái đồ khùng điên này, cút đi",1
+"thằng khùng điên này phát ngôn ngáo vãi",1
+"đồ khùng điên biến thái hãm lìn",2
+"tôi ngu khoản toán này lắm luôn",0
+"mình ngu ngơ dốt máy tính từ nhỏ",0
+"hihi ngu ngơ quá làm lộn rồi",0
+"đồ ngu học, viết code ngu như bò",1
+"đồ óc lợn ngu dốt hãm lìn",1
+"thằng ngu này biến đi cho sạch",1
+"chó nhà mình dễ thương cực kỳ",0
+"con chó này quấn chủ phết",0
+"thương em cún này quá ad ơi",0
+"đồ con chó, sống hèn hạ vãi",1
+"nói chuyện như chó sủi, cút đi",1
+"nhìn mặt như con chó thối",2
+"chết rồi quên mang chìa khóa",0
+"cười chết mất thôi clip hài quá",0
+"vui chết đi được, cảm ơn ad",0
+"ra đường xe đụng chết mày đi",3
+"mày ra đường tao đánh cho chết",3
+"cho ăn đạn chết mẹ mày giờ",3
+"thôi chuyện cũ rồi bỏ đi bạn ơi",0
+"mấy chuyện nhỏ nhặt này thôi bỏ đi cho xong",0
+"bỏ đi làm lại từ đầu không sao đâu",0
+"mày đúng là đồ bỏ đi, loại rác rưởi",1
+"loại bất tài đồ bỏ đi xã hội",1
+"bài hát này điên rồ thật, nghe cuốn vãi",0
+"phim này plot twist điên đảo luôn",0
+"con điên này bị ngáo à, biến khỏi đây",2
+"đồ điên dâm tà quái thai",2
+"Video này vibe đỉnh thực sự, nghe chill phết",0
+"Content xịn xò quá ad ơi, thả tim",0
+"Cần check var lại thông tin đoạn này nha anh em",0
+"Tác giả trình bày rất thuyết phục, tư duy triết lý sâu sắc",0
+"Shop uy tín vãi, giao hàng nhanh siêu tốc",0
+"Sub và turn on notification rồi nha ad",0
+"Học hỏi được nhiều điều hữu ích, cảm ơn bạn",0
+"Phân tích khoa học và mang tính luận điểm cao",0
+"Nghe cuốn vãi, hóng part 2 quá",0
+"Đỉnh của chóp luôn, thả 1000 tim",0
+"Thằng này phát ngôn cringe thực sự, trash content",1
+"Nói chuyện hãm lìn vãi, cút đi cho sạch",1
+"Đồ vô học, gia giáo kém cỏi, bố mẹ không biết dạy",1
+"Loại tiểu nhân bỉ ổi, sống lỗi vãi",1
+"Nói chuyện như cứt, dở vãi cờ lờ",1
+"Body shaming vãi, nhìn mặt dâm tà biến thái",2
+"Phẫu thuật lỗi à mà nhìn quái thai thế",2
+"Nhìn mập lùn xấu xí hãm lìn vãi",2
+"Bọn dân tộc ngu muội này phải trục xuất hết",3
+"Mày mà ra đường tao cho ăn đạn nghe chưa",3
+"Gặp đâu đánh đó, diệt trừ loại này khỏi xã hội",3
+"Video này chất lượng quá anh ơi, học hỏi được nhiều",0
+"Giao diện đẹp mắt, hướng dẫn dễ hiểu chi tiết lắm",0
+"Ủng hộ kênh hết mình, ra thêm nhiều video nữa nhé ad",0
+"Thôi chuyện cũ rồi bỏ đi bạn ơi, dĩ hòa vĩ quý",0
+"Dạo này tui bị khùng hay sao á, tự nhiên thèm trà sữa",0
+"Chết rồi quên mang chìa khóa nhà rồi",0
+"Mệt mỏi ghê, hôm nay chạy deadline đuối quá",0
+"Cười chết mất thôi, ông này làm clip hài vãi",0
+"Con chó nhà mình ngoan và dễ thương cực kỳ",0
+"Tôi ngu khoản tiếng Anh lắm, ai chỉ tui với",0
+"Cần check var lại thông tin này nha anh em",0
+"Shop giao hàng siêu nhanh, đóng gói cẩn thận 5 sao",0
+"Bài viết rất hay và có góc nhìn đa chiều sâu sắc",0
+"Không đồng ý lắm với quan điểm này nhưng tôn trọng ad",0
+"Món này ngon vãi, mai phải mua lại mới được",0
+"Nhạc chill phết, nghe vừa làm việc vừa thư giãn",0
+"Phim xem giải trí ổn phết anh em ạ",0
+"Ảo thật đấy, đoạn này xử lý kỹ xảo đỉnh cao",0
+"Trời ơi cute vãi chưởng, bé mèo cưng quá",0
+"Vãi thật, không ngờ kết phim lại xoay chuyển thế",0
+"Nói chung là tuyệt vời, 10 điểm không có nhưng",0
+"Cảm ơn ad đã lan tỏa năng lượng tích cực này",0
+"Xin vía đỗ nguyện vọng 1 đại học nha mọi người",0
+"Trận này đá hay vãi, thắng hoàn toàn thuyết phục",0
+"Thôi bỏ đi làm lại từ đầu không sao đâu",0
+"Bài hát này điên rồ thật, nghe cuốn dã man",0
+"Chuyện nhỏ nhặt này bỏ qua đi cho nhẹ đầu",0
+"Phim này plot twist điên đảo xem đã mắt",0
+"Sản phẩm uy tín đúng mô tả, nên mua nha mọi người",0
+"Mình gà công nghệ lắm, nhờ ad hỗ trợ giúp",0
+"Nói chuyện như cứt, dẹp kênh đi cho sạch",1
+"Thằng này phát ngôn ngu vãi cờ lờ, trash content",1
+"Đồ ngu học, viết code ngu như bò mà đòi làm clip",1
+"Ăn nói hãm lìn vãi, cút đi cho trống đất",1
+"Loại tiểu nhân bỉ ổi, sống lỗi vãi lìn",1
+"Đồ óc lợn, phát ngôn như đứa dồ",1
+"Đm thằng hãm vãi lìn, biến đi chỗ khác",1
+"Trash content, coi mà phát ốm với thể loại này",1
+"Ăn nói láo xáo, bớt xạo lơ lại đi thằng lừa đảo",1
+"Đồ vô học, gia giáo kém cỏi bố mẹ không biết dạy",1
+"Mày bị khùng điên à, làm trò hề clout chasing",1
+"Đồ súc sinh, làm ăn như trò đùa xúc phạm người dùng",1
+"Thằng nát này chuyên đi lừa đảo lấy tiền người khác",1
+"Cút đi thằng ảo tưởng sức mạnh, nói xàm quắn đít",1
+"Nói xàm vãi, chả có tí kiến thức gì cũng phét",1
+"Đồ rác rưởi của xã hội, biến khỏi mạng đi",1
+"Mày đúng là đồ bỏ đi, loại bất tài rác rưởi",1
+"Mày đúng là loại đầu đất, nói mãi không thông",1
+"Ăn nói hợm hĩnh, loại vô văn hóa",1
+"Đồ mặt dày bỉ ổi, cút đi cho sạch mạng",1
+"Body shaming vãi, nhìn mặt dâm tà biến thái",2
+"Phẫu thuật thẩm mỹ lỗi à mà nhìn quái thai thế",2
+"Nhìn mập lùn xấu xí hãm lìn vãi",2
+"Nhìn cái mặt giả tạo vãi, quỷ biến thái dâm ô",2
+"Con mắm thối xấu xúc phạm người nhìn",2
+"Mặt như lợn nái mà cũng bon chen làm idol",2
+"Nhìn như con dị dạng, xấu dơ dáng mà khoe",2
+"Đồ dâm tà quái thai, bớt đăng clip dơ lại đi",2
+"Dáng người như con mắm khô mà đặt tên hotgirl",2
+"Mặt mụn đầy ra mà đòi làm beauty blogger xàm",2
+"Loại mày chỉ làm trò cười dơ bẩn cho thiên hạ",2
+"Xấu ma chê quỷ khóc mà cứ thích đăng ảnh",2
+"Nhìn mặt quái thai gớm giếc vãi",2
+"Mày mà ra đường tao cho ăn đạn nghe chưa",3
+"Gặp đâu đánh đó, diệt trừ loại này khỏi xã hội",3
+"Tao mà gặp mày ở ngoài là mày xong đời với tao",3
+"Nổ địa chỉ đi tao đến tận nhà tính sổ với mày",3
+"Xe đụng chết mày đi thằng phản quốc",3
+"Loại này phải bị truy nã và bỏ tù mục xương",3
+"Bắt hết bọn này lại rồi thiêu sống đi",3
+"Mày chờ đó, ra đường cẩn thận tao cho ăn dao",3
+"Cho bọn này biến mất vĩnh viễn khỏi trái đất đi",3
+"Mày bước ra đường là xác định ăn đòn nghe con",3
+"Diệt sạch cái lũ tà đạo biến thái này",3
+"xấu gái mà hay ra dẻ quá à",0
+"đã nghèo còn mắc eo, buồn của chán",0
+"nhìn mặt mâm vãi nhưng mà cuốn",0
+"đồ quỷ sứ này làm mị cười nội thương",0
+"ảo ma canada quá anh em ơi",0
+"bà này khùng khùng điên điên mà hài xỉu",0
+"bị điên hả má tự nhiên làm trò này =)))",0
+"thằng quỷ nhỏ này lém lỉnh ghê",0
+"ngáo ngơ vãi nồi nhưng đáng yêu",0
+"trông đần đần dở hơi mà xem dính phết",0
+"nhìn cái mặt ngáo chó vãi đái",0
+"cái đồ ngốc xít này cưng quá",0
+"vô tri vãi lúa",0
+"chúa tể vô tri, bà hoàng ngáo ngơ",0
+"đúng là đồ tồi, lừa dối trái tim em",0
+"cái đồ tồi này sao nỡ làm thế với nam chính",0
+"chọc chửi hả cha nội",0
+"làm khùng làm điên gì dạ bá dơ",0
+"nhìn hài ẻ luôn á",0
+"cười ỉa với thanh niên này",0
+"cười sảng, khùng điên ba trợn",0
+"đồ dở hơi cám lợn",0
+"con quỷ cái này diễn sâu vãi",0
+"đẹp trai mà bị khùng, tiếc ghê",0
+"nhìn mặt hãm tài vãi nhưng mà tui thích",0
+"vãi cả đạn, thặc diệu kỳ",0
+"kinh dị vãi lồng",0
+"đúng là lũ quỷ sứ, phá làng phá xóm dễ sợ",0
+"má nó cười xỉu up xỉu down",0
+"mỏ hỗn vãi mà nghe đã tai",0
+"cái nết đánh chết cái đẹp là đây",0
+"nhỏ này bị thao túng tâm lý cmnr",0
+"đúng là mấy đứa vô tri chơi với nhau",0
+"nhìn phèn ẻ mà tự tin ghê =)))",0
+"đứa nào làm cái clip này bị khùng chắc luôn",0
+"thằng bé điên vì tình rồi tội nghiệp",0
+"nhìn bà kia điên điên khùng khùng mà đáng yêu xỉu",0
+"tính cách bả bị khùng mà dễ thương ghê",0
+"chọc tí làm gì căng vậy mấy má, vui mà",0
+"anh em chọc nhau cho vui thôi bỏ đi",0
+"giận dỗi như mấy đứa khùng á, nhưng mà cưng",0
+"nhìn mặt ngáo ngáo ngu ngu mà cưng ghê",0
+"đồ ngốc này, đáng yêu ghê á",0
+"mày điên à nhưng tao thích nha",0
+"thằng chả khùng khùng vậy thôi chứ tốt tính lắm",0
+"đúng là điên vì tình, lãng mạn vãi",0
+"chọc vui thôi đừng quạu nha cha nội",0
+"ngu ngốc vì yêu là chuyện bình thường",0
+"điên tình cmnr nhưng mà dễ thương",0
+"báo đời báo đốm quá bà ơi, cười nội thương",0
+"đúng là thần đằng, xem đoạn này mà cười sảng",0
+"hai con đĩ điên này gặp nhau là nhức đầu =)))",0
+"thằng bạn cốt đột của tui mỏ hỗn vãi, nhưng mà nó tốt",0
+"ôi con chó con của mẹ đáng yêu quá đi mất",0
+"mày là đồ tồi, lừa gạt tình cảm của nữ chính, biên kịch ác vãi",0
+"tự nhiên khóc ngang, đúng là tao bị thần kinh rồi",0
+"phim ác vãi, đạo diễn cho chết nam chính luôn",0
+"trông mặc bộ đồ ô dề quá mấy má ơi, phèn ẻ",0
+"chết cười với thanh niên báo thủ này",0
+"tui dạo này mập thù lù ra rồi, ai cứu tui với",0
+"thân hình con lợn nhưng tâm hồn mong manh dễ vỡ",0
+"đẹp trai mà bị điên, đúng là ông trời không cho ai tất cả",0
+"bả chửi nghe xéo xắt mà sao cuốn ghê",0
+"tao lạy mày luôn á thằng điên =)))",0
+"đúng là chúa tể của những chiếc sừng, tấu hài cực mạnh",0
+"nhiều lúc tao thấy tao ngu ngang vậy đó mấy bà",0
+"ủa alo bị ngáo hả cha, tự nhiên quẹo xe vậy",0
+"má ơi con quỷ nhỏ này cưng xỉu up xỉu down",0
+"giận tím người, muốn đánh cho một trận vì cái tội quá cute",0
+"cái nết đánh chết cái đẹp, mỏ hỗn mà xinh thì vẫn tha thứ nha",0
+"đồ đáng ghét, sao để tui hóng video lâu vậy hả",0
+"trông mặt phèn phèn đần đần mà duyên vãi",0
+"đồ thần kinh dẫm phải đinh, tấu hài là giỏi =)))",0
+"mày ác với tao quá nha thằng quỷ, đợi đấy",0
+"coi bả làm trò con bò kìa, giải trí vãi",0
+"tức á, kết phim lãng xẹt bỏ đi luôn",0
+"coi bả giãy đành đạch như con dở hơi thấy cưng",0
+"con đĩ điên này sủa ít thôi, cút mẹ mày đi",1
+"thằng thần đằng này phát ngôn óc chó vãi",1
+"mày là thằng báo đời cặn bã của xã hội, chết đi cho rảnh",1
+"loại mỏ hỗn vô học, cha mẹ ở nhà không biết dạy",1
+"con lợn mập địt này cũng bon chen làm idol à",2
+"nhìn cái mặt phèn ẻ rác rưởi vãi, block vội",2
+"thằng chó chết này tao gặp tao đấm cho rụng răng",3
+"viết kịch bản như cứt, dẹp mẹ kênh đi",1
+"bọn hãm lồn này cho đi tù hết mẹ đi cho rảnh nợ",3
+"đồ đáng ghét rác rưởi, thứ súc sinh",1
+"trông con này như phò, dâm đãng tởm lợm",2
+"giết hết mẹ lũ phản động này đi",3
+"tế sống cái thứ quái thai này cho xã hội trong sạch",3
+"ai cười xuống địa ngục nhé",0
+"cười chết với cha này",0
+"Cha này hài vãi đái",0
+"cười té địt,kkk",0
+"biết vậy đi ngủ sớm rồi",0
+"chồng chị cũng là chồng em",0
+"Video như cái đầu b*ồi mà cũng lên xu hướng",1
+"Thằng lồn này bú fame là nhanh, đú bẩn",1
+"Chủ kênh óc chó, đéo biết mẹ gì cũng múa mõm",1
+"Xóa mẹ tiktok đi thằng rác rưởi",1
+"Đú trend bẩn thỉu hãm lồn, xem bẩn cả mắt",1
+"Nói chuyện ngậm cặc à mà đéo nghe rõ chữ?",1
+"Sủa dơ vãi cứt, đéo ai quan tâm mày đâu",1
+"Thể loại nít ranh vắt mũi chưa sạch bày đặt dạy đời",1
+"Content bẩn, câu view rẻ rách vc",1
+"Đúng là cái loại bú liếm, hèn hạ",1
+"Thằng mặt lồn này bữa tao block rồi sao vẫn hiện",1
+"Ngu thì câm mẹ mồm vào, sủa cái đéo gì",1
+"Con phò này sửa nát mẹ cái mặt rồi, gớm ghiếc",2
+"Mập như con lợn nái mà hay khoe, tởm",2
+"Bê đê bóng chó tởm lợm, đừng để tao thấy mày",2
+"Đĩ điếm hết thời lên mạng bán dâm à con phò",2
+"Nhìn cái mỏ hô như nắp cống, gớm ỉa",2
+"Thứ pê đê hạ cấp, ung nhọt của xã hội",2
+"Trông dơ dáy bẩn thỉu như ăn mày, cút khỏi tóp tóp",2
+"Bố mẹ đẻ ra con quái thai này chắc nhục nhã lắm",2
+"Chụp app kéo chân gãy cả cột điện rồi kìa con mụ lùn",2
+"Thứ đàn bà lăng loàn, bẩn mắt người xem",2
+"Nhìn mặt ốm nhom như thằng nghiện, cút",2
+"Thằng dẻ rách, nghèo kiết xác mà lên mạng xạo lồn",2
+"Con lép này đéo có ngực mà cũng bày đặt hở bạo",2
+"Mấy thằng pbvm chó sủa dơ, cút về quê mày đi",3
+"Lũ khỉ rừng rác rưởi này đéo có não",3
+"Ra đường tao đâm chết mẹ mày thằng lồn",3
+"Nổ địa chỉ đi tao xách phóng lợn qua chém cụt giò mày",3
+"Thứ ba que phản động, tiêm thuốc độc mẹ đi",3
+"Gia đình mày chuẩn bị nhận quan tài đi con chó",3
+"Đốt nhà thằng này đi anh em, súc vật",3
+"Lũ tộc ngu dốt trên núi xuống, cút về rừng đi",3
+"Chặt mẹ tay thằng này đi cho nó hết bấm điện thoại",3
+"Bắn bỏ mẹ thằng lồn này đi cho sạch xã hội",3
+"Tao mà tra ra IP mày tao cho đàn em băm xác mày ra",3
+"Giết hết lũ này đi, sống chật đất",3
+"Trời ơi làm clip mlem mlem quá chảy nước miếng",0
+"Mỏ hỗn mà nói câu nào thấm câu đó nha trời",0
+"Ủa xạo xạo mà lên xu hướng luôn, đỉnh vãi",0
+"Mấy bà bớt khịa ổng đi, ổng khóc giờ =))))",0
+"Chửi hay lắm chị ơi, chửi lủng màng nhĩ tụi nó luôn",0
+"Bà này riết rồi bị khùng nặng luôn á trời, cười ẻ",0
+"Cái mỏ bả hỗn sảng vậy thôi chứ bả thương fan lắm",0
+"Trông ổng như thằng ngáo đá nhưng mà tốt tính vãi",0
+"Chị bé này slay quá, keo lỳ tái châu luôn nha",0
+"Mãi mận mãi kem nha idol, ủng hộ hai tay hai chân",0
+"Ca này hết cứu nổi rồi, quá u mê nhan sắc của bả",0
+"Đẹp trai mà simp lỏ thì em cũng ưng nha",0
+"Trời ơi cái visual này đúng là quốc bảo, đỉnh vãi",0
+"Mê cái cách bả flex sự giàu có này, 10 điểm",0
+"Anh này mỏ hỗn vkl nhưng mà hề hước tấu hài ghê",0
+"Cái nết bá dơ vãi đạn nhưng mà tui khoái",0
+"Trông bả hèn hèn mà hài ẻ luôn á",0
+"Bị thao túng tâm lý cmnr, xem đi xem lại nãy giờ",0
+"Con pick me girl này diễn gượng vãi, cút",1
+"Trà xanh tiểu tam mà làm như thanh cao thánh thiện lắm",1
+"Thằng simp lỏ này mạt kiếp làm lốp dự phòng cho gái",1
+"Đúng là thùng rỗng kêu to, phong bạt giả tạo rẻ rách",1
+"Thml sủa ngu thì câm mẹ mồm vào, đéo ai mướn",1
+"Dm thằng trẩu tre này sủa dơ vkl, cút mẹ đi",1
+"Đkm nhà mày, sủa ngu như con chó rách",1
+"Bố cái thằng ất ơ, phèn ỉa mà hay ra dẻ",1
+"Cđĩ này hở ra là khoe vú khoe đít, đồ phò non",2
+"Mặt như cái lồn mà cứ thích làm màu, dơ dáy",2
+"Chụp hình thì xài filter bớt đi con đũy mập",2
+"Bưởi này bơm chắc luôn, nhìn giả trân tởm vãi",2
+"Nhìn ngực lép xẹp như tường thành, ma nó thèm",2
+"Thằng pê đê gớm ghiếc, ẻo lả nhìn buồn nôn quá",2
+"Bóng chó bóng bang dơ dáy, cút về hành tinh của mày đi",2
+"Mặt mụn gớm ỉa mà cũng đòi làm beauty blogger",2
+"Mặt như bồn cầu, xúc phạm thị giác người xem",2
+"Con này cave làm gái chắc luôn, nhìn tướng đi là biết",2
+"Thứ khỉ rừng sủa bậy, cút về núi mà ở đi",3
+"Bắc kỳ chó sống dơ bẩn, hèn mạt điếm thúy",3
+"Nam kỳ Nam cầy não rỗng, chỉ biết ăn chơi đú đởn",3
+"Thằng nam kỳ chó này ra ngoài bắc bố đập chết",3
+"Đập chết mẹ thằng ba que xỏ lá này đi anh em",3
+"Cho bọn súc vật này tuyệt chủng hết đi là vừa",3
+"Tra ra nhà nó tao đến chém chết cụ cả nhà nó",3
+"Đổ xăng đốt mẹ nhà thằng óc chó này đi",3
+"Lũ chó hùa này phải đem đi tùng xẻo mới hả dạ",3
+"Giết mẹ mày đi cho đỡ chật đất thằng ngu",3
+"Gặp bọn tộc này ở đâu là tao phang gạch ở đó",3
+"Bọn dẩm lồn này tẩy chay cho nó hết đường sống đi",3
+"Xinh gái, da trắng, mỗi tội nết như cái nùi giẻ rách",1
+"Nhìn mặt ẻm hiền khô, cất tiếng lên thì như cái đầu b*òi",1
+"Có tiền mua iPhone mà đéo có tiền mua ý thức à thằng ngu?",1
+"Lớn tồng ngồng rồi mà suy nghĩ thua cả con bò",1
+"Nhìn cách ăn nói là biết vô giáo dục từ trong trứng nước",1
+"Não mày để trưng cho đẹp à, hay chứa toàn bã đậu?",1
+"Nghe ổng nói chuyện mà tao tưởng ổng vừa rớt não ngoài đường",1
+"Thể loại này nói chuyện với đầu gối còn có lý hơn",1
+"Cha mẹ mày ở nhà còng lưng nuôi mày ăn học để mày sủa dơ thế này à",1
+"Người ta nghèo tiền bạc, còn mày nghèo cả nhân cách lẫn trí tuệ",1
+"Chắc lúc đẻ ra bác sĩ ném mẹ đứa bé đi, giữ lại cái nhau thai nuôi lớn lên thành mày",1
+"Đẹp thì có đẹp, mà tâm hồn thối nát thâm độc vc",1
+"Chưa thấy ai hãm mà còn tự hào như mày",1
+"Ngậm mẹ mồm vào, thối đéo chịu nổi",1
+"Sủa ít thôi, cức đóng quanh mép rồi kìa",1
+"Đúng là thể loại rách nát thích làm sang",1
+"Mặt vuông như cái tủ lạnh, gọt lẹ đi má",2
+"Mũi tẹt, mắt hí, da đen mà bày đặt quay cam thường, tởm",2
+"Thằng này bê đê chúa mẹ rồi, nhìn cái điệu bộ gớm ỉa",2
+"Gái đứng đường mà lên mạng rao giảng đạo lý",2
+"Nhìn cặp môi bơm như 2 miếng thịt bò ươn",2
+"Con mẹ này đẻ xong nhìn như bà thím 50 tuổi, xập xệ vãi",2
+"Lép kẹp như cái thớt thế này mà cũng cởi",2
+"Con bóng lộn này, nhìn đã thấy tởm lợm buồn nôn",2
+"Cái mặt rỗ như ổ gà, mua xi măng về trét lại đi",2
+"Nhìn tướng tá như con voi ma mút, bớt ăn lại giùm",2
+"Thằng cụt tay này rảnh háng lên mạng xạo lồn à",2
+"Thứ khuyết tật não tàn, chui lại vào lỗ nẻ đi",2
+"Bọn bake sống bẩn tính thế này hèn chi ai cũng ghét",3
+"Lũ cali khát nước sủa dơ, cút mẹ mày đi",3
+"Thằng 3/ cay dái à, bố đấm cho mày vỡ mồm",3
+"Tụi miền tây bần nông chỉ biết nhậu nhẹt phá hoại",3
+"Tra ra địa chỉ nó rồi, tối nay anh em xách mã tấu qua xử đẹp nó",3
+"Cắt gân tay gân chân thằng này đi cho nó chừa",3
+"Dội bom nát nhà cái thứ súc vật phản động này",3
+"Lũ sâu mọt này đáng bị treo cổ thị chúng",3
+"Trói mẹ nó lại, quăng xuống sông cho cá rỉa xương",3
+"Tụi bay chừa tao đường với, chửi gắt quá tao chửi hổng lại =)))",0
+"Đúng là mỏ hỗn di truyền, cả họ nhà ổng tấu hài",0
+"Chê nha, chê cái sự xinh đẹp này không thuộc về tui",0
+"Ủa alo, rồi liên quan dữ chưa cha nội, ngáo vãi",0
+"Tuyệt vời quá, xin lưu video này lại để học hỏi dần",0
+"Bà này riết khùng khùng mà dính bả cmnr",0
+"ngủ sớm đi cưng",0
+"không ngủ còn đi làm phiền thiên hạ nữa",0
+"trời đất ơi coi bả kìa, tao sản hồn hết trơn",0
+"sản hồn hà, tự nhiên la lên chi vậy má",0
+"hết hồn hết vía, sản hồn hết trơn hết trọi",0
+"làm nãy giờ tui sản hồn, tim đập bình bịch",0
+"tự nhiên xuất hiện làm người ta sản hồn à",0
+"sảng hồn luôn á trời, xém rớt cái điện thoại",0
+"đang đêm đọc truyện ma sảng hồn hết trơn",0
+"tảng hồn, hú hồn hú vía chọc quài nha",0
+"trời ơi giật bắn mình, hết hồn hết trơn",0
+"Video này hay quá, mình xem hết không bỏ sót giây nào",0
+"Tháng này hết tiền rồi anh em ơi, ăn mì tôm qua ngày",0
+"Chuyện đâu còn có đó, rồi mọi thứ sẽ ổn hết thôi",0
+"Cảm ơn mọi người đã ủng hộ kênh hết mình nha",0
+"Đồ ăn shop bán ngon quá, nhà mình ăn hết sạch luôn",0
+"Tự nhiên quên hết trơn nãy định nói cái gì rồi",0
+"Mọi người cứ bình tĩnh, đâu sẽ vào đó hết",0
+"Hôm nay chạy deadline mệt cạn kiệt hết cả năng lượng",0
+"Ông này quăng miếng hài duyên hết sức tưởng tượng",0
+"Cuối tuần rồi, dẹp hết công việc sang một bên thôi",0
+"Mỹ phẩm bên này xài êm ru, xài hết mấy chai rồi",0
+"Thương ad ghê, làm clip tâm huyết hết biết",0
+"Nghe xong bài hát này tự nhiên buồn hết sức",0
+"Cười hết ga hết số với mấy ông thần này",0
+"Dễ thương hết nấc luôn á trời ơi",0
+"Đừng lo lắng quá, rồi cũng qua hết thôi bạn",0

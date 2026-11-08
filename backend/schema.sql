@@ -1,6 +1,7 @@
--- 1. Xóa Database cũ nếu đã tồn tại và tạo lại mới
 USE master;
 GO
+
+-- 1. Xóa Database cũ nếu đã tồn tại và tạo mới
 IF EXISTS (SELECT * FROM sys.databases WHERE name = 'SocialModerationDB')
 BEGIN
     ALTER DATABASE SocialModerationDB SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
@@ -10,6 +11,7 @@ GO
 
 CREATE DATABASE SocialModerationDB;
 GO
+
 USE SocialModerationDB;
 GO
 
@@ -30,20 +32,21 @@ CREATE TABLE Videos (
     owner_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id) ON DELETE CASCADE,
     title NVARCHAR(255) NOT NULL,
     description NVARCHAR(MAX) NULL,             -- Nội dung mô tả video (Caption)
-    video_url NVARCHAR(255) NULL,               -- Link tới file MP4 (trên S3, Firebase...)
+    video_url NVARCHAR(255) NULL,               -- Link tới file MP4 (S3, Firebase...)
     thumbnail_url NVARCHAR(255) NULL,           -- Link ảnh bìa video 
     duration INT NULL,                          -- Thời lượng video (giây)
     views_count INT NOT NULL DEFAULT 0,
     likes_count INT NOT NULL DEFAULT 0,
-    status NVARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('pending', 'active', 'flagged', 'banned')), -- Admin kiểm duyệt video
+    status NVARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('pending', 'active', 'flagged', 'banned')),
     created_at DATETIME NOT NULL DEFAULT GETDATE()
 );
 
--- 4. Bảng Comments (Bình luận)
+-- 4. Bảng Comments (Hỗ trợ cả bình luận gốc và trả lời bình luận - Reply)
 CREATE TABLE Comments (
     comment_id INT IDENTITY(1,1) PRIMARY KEY,
     video_id INT NOT NULL FOREIGN KEY REFERENCES Videos(video_id) ON DELETE CASCADE,
     author_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id),
+    parent_comment_id INT NULL FOREIGN KEY REFERENCES Comments(comment_id), -- NULL: Comment gốc | Có ID: Reply
     content NVARCHAR(MAX) NOT NULL,
     created_at DATETIME NOT NULL DEFAULT GETDATE()
 );
@@ -124,8 +127,9 @@ CREATE TABLE Audit_Logs (
 );
 GO
 
--- Tạo Index để tối ưu truy vấn
+-- Tạo các Index tối ưu hóa tốc độ truy vấn
 CREATE INDEX IX_Comments_VideoId ON Comments(video_id);
+CREATE INDEX IX_Comments_ParentId ON Comments(parent_comment_id);
 CREATE INDEX IX_AI_Analysis_Flagged ON AI_Analysis(is_flagged);
 CREATE INDEX IX_Risk_User ON Risk_Assessments(user_id);
 GO

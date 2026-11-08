@@ -1,73 +1,57 @@
 import os
 import joblib
-
-LABEL_MAPPING = {
-    0: "CLEAN",
-    1: "INSULT",
-    2: "BULLYING",
-    3: "HATE_SPEECH"
-}
-
-SEVERITY_MAPPING = {
-    "CLEAN": 0,
-    "INSULT": 1,
-    "BULLYING": 2,
-    "HATE_SPEECH": 3
-}
+from pyvi import ViTokenizer
 
 class AIService:
     def __init__(self):
-        model_path = "ai_models/saved_models/baseline_model.pkl"
-        vec_path = "ai_models/saved_models/tfidf_vectorizer.pkl"
-        
-        if os.path.exists(model_path) and os.path.exists(vec_path):
+        # Đường dẫn tới thư mục chứa model
+        base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+        model_path = os.path.join(base_dir, "ai_models", "saved_models", "baseline_model.pkl")
+        vec_path = os.path.join(base_dir, "ai_models", "saved_models", "tfidf_vectorizer.pkl")
+
+        # Load model và vectorizer
+        try:
             self.model = joblib.load(model_path)
             self.vectorizer = joblib.load(vec_path)
             self.is_ready = True
-        else:
+        except Exception as e:
+            print(f"Lỗi load AI model: {e}")
             self.is_ready = False
-            print("Cảnh báo: Chưa tìm thấy file mô hình AI!")
 
-    def analyze_text(self, text: str):
-        if not self.is_ready or not text.strip():
-            return {
-                "predicted_label": "CLEAN",
-                "toxic_score": 0.0,
-                "confidence": 1.0,
-                "is_flagged": False,
-                "severity": 0
-            }
+        self.labels_map = {0: 'CLEAN', 1: 'INSULT', 2: 'BULLYING', 3: 'HATE_SPEECH'}
+        self.severity_map = {'CLEAN': 0, 'INSULT': 1, 'BULLYING': 2, 'HATE_SPEECH': 3}
 
-        text_vec = self.vectorizer.transform([text])
+    def analyze_text(self, text: str) -> dict:
+        if not self.is_ready:
+            return {"error": "Mô hình AI chưa được load."}
+
+        # 1. TIỀN XỬ LÝ (NẰM TRONG HÀM NÀY, CÓ BIẾN 'text' ĐƯỢC TRUYỀN VÀO)
+        processed_text = ViTokenizer.tokenize(text.lower().strip())
         
-        # KIỂM TRA OOV: Nếu câu không chứa từ nào trong từ điển TF-IDF -> Mặc định là CLEAN
-        if text_vec.nnz == 0:
-            return {
-                "predicted_label": "CLEAN",
-                "toxic_score": 0.0,
-                "confidence": 1.0,
-                "is_flagged": False,
-                "severity": 0
-            }
-
-        prediction = self.model.predict(text_vec)[0]
-        probabilities = self.model.predict_proba(text_vec)[0]
-
-        predicted_label = LABEL_MAPPING.get(prediction, "CLEAN")
-        confidence = float(max(probabilities))
+        # 2. VECTOR HÓA BẰNG MODEL ĐÃ TRAIN
+        text_vec = self.vectorizer.transform([processed_text])
         
-        # Toxic score là tổng xác suất của các nhãn vi phạm (1, 2, 3)
-        toxic_score = float(sum(probabilities[1:]))
+        # 3. DỰ ĐOÁN
+        pred_idx = self.model.predict(text_vec)[0]
+        pred_label = self.labels_map[pred_idx]
         
-        # Chỉ gắn cờ nếu Toxic Score vượt ngưỡng 0.5 và không phải nhãn CLEAN
-        is_flagged = (predicted_label != "CLEAN") and (toxic_score > 0.50)
+        # Lấy xác suất của nhãn cao nhất
+        probs = self.model.predict_proba(text_vec)[0]
+        confidence = float(probs[pred_idx])
+        
+        # Tính Toxic Score (tổng xác suất của các nhãn vi phạm 1, 2, 3)
+        toxic_score = float(sum(probs[1:]))
+        
+        # Gắn cờ nếu điểm độc hại >= 0.50
+        is_flagged = toxic_score >= 0.50
 
         return {
-            "predicted_label": predicted_label,
-            "toxic_score": round(toxic_score, 4),
-            "confidence": round(confidence, 4),
+            "predicted_label": pred_label,
+            "toxic_score": toxic_score,
+            "confidence": confidence,
             "is_flagged": is_flagged,
-            "severity": SEVERITY_MAPPING.get(predicted_label, 0)
+            "severity": self.severity_map[pred_label]
         }
 
+# Khởi tạo instance duy nhất (Singleton) để dùng chung trong FastAPI
 ai_service = AIService()

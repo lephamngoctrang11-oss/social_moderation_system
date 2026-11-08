@@ -1,26 +1,39 @@
 USE SocialModerationDB;
 GO
 
--- 1. Tạo tài khoản Admin mặc định (password hash mẫu cho: Admin@123456)
-INSERT INTO Admin_Users (username, email, password_hash, full_name, role)
-VALUES ('admin_root', 'admin@moderation.vn', '$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeg6Lruj3vjPGga31lW', N'Quản Trị Viên Hệ Thống', 'super_admin');
+-- 1. Nạp Admin & Người dùng mẫu
+INSERT INTO Admin_Users (username, email, password_hash, full_name, role) VALUES
+(N'admin_trang', N'trang.admin@system.com', N'hashed_pw_123', N'Lê Trang Admin', N'super_admin');
 
--- 2. Tạo User mô phỏng
-INSERT INTO Users (username, display_name, status, avatar_url) VALUES
-(N'user_nguyen_a', N'Nguyễn Văn A', 'active', 'https://example.com/avatar/1.jpg'),
-(N'user_tran_b', N'Trần Thị B', 'active', 'https://example.com/avatar/2.jpg'),
-(N'user_troll_99', N'Tài Khoản Spammer', 'active', 'https://example.com/avatar/3.jpg');
+INSERT INTO Users (username, display_name, status) VALUES
+(N'user_van_a', N'Nguyễn Văn A', N'active'),
+(N'user_toxic_b', N'Trần Văn B (Toxic)', N'warned'),
+(N'user_hater_c', N'Phạm Văn C (Hater)', N'restricted');
 
--- 3. Tạo Video mô phỏng (Có đầy đủ thumbnail, mô tả, trạng thái duyệt)
-INSERT INTO Videos (owner_id, title, description, video_url, thumbnail_url, duration, views_count, likes_count, status) VALUES
-(1, N'Hướng dẫn lập trình Python FastAPI cho người mới', N'Cùng học tạo REST API nhanh chóng với FastAPI nhé các bạn!', 'https://example.com/video/python.mp4', 'https://example.com/thumb/python.jpg', 180, 1250, 98, 'active'),
-(2, N'Review sản phẩm công nghệ mới nhất', N'Đập hộp siêu phẩm 2026, thiết kế cực đẹp.', 'https://example.com/video/review.mp4', 'https://example.com/thumb/review.jpg', 60, 4500, 320, 'active'),
-(3, N'Video chờ kiểm duyệt', N'Video này vừa đăng lên, admin cần duyệt mới được hiện.', 'https://example.com/video/spam.mp4', 'https://example.com/thumb/spam.jpg', 15, 0, 0, 'pending');
+-- 2. Nạp Video mẫu
+INSERT INTO Videos (owner_id, title, description, video_url) VALUES
+(1, N'Hướng dẫn lập trình FastAPI', N'Video hướng dẫn backend với Python', N'https://cdn.example.com/v1.mp4');
 
--- 4. Tạo Bình luận mô phỏng (Bình thường & Độc hại)
-INSERT INTO Comments (video_id, author_id, content) VALUES
-(1, 2, N'Video giải thích rất chi tiết và dễ hiểu, cảm ơn tác giả!'),
-(1, 3, N'Đồ ngu học, viết code ngu như bò mà cũng đòi làm video hướng dẫn.'),
-(2, 1, N'Sản phẩm này nhìn thiết kế đẹp phết.'),
-(2, 3, N'Biến đi thằng rác rưởi, nhìn mặt mày là muốn đấm rồi.');
+-- 3. Nạp Bình luận Gốc & Bình luận Reply
+INSERT INTO Comments (video_id, author_id, parent_comment_id, content) VALUES
+(1, 1, NULL, N'Video hướng dẫn rất chi tiết và dễ hiểu, cảm ơn anh!'), -- Comment_ID = 1 (Gốc)
+(1, 2, 1, N'Nói xàm vãi, viết code ngu như bò mà cũng đòi làm clip'),     -- Comment_ID = 2 (Reply cho Comment 1)
+(1, 3, 1, N'Mày mà ra đường tao cho ăn đạn nghe chưa');                 -- Comment_ID = 3 (Reply cho Comment 1)
+
+-- 4. Nạp Kết quả Phân tích AI
+INSERT INTO AI_Analysis (comment_id, predicted_label, toxic_score, confidence, is_flagged) VALUES
+(1, N'CLEAN', 0.01, 0.99, 0),
+(2, N'INSULT', 0.89, 0.94, 1),
+(3, N'HATE_SPEECH', 0.97, 0.99, 1);
+
+-- 5. Nạp Đánh giá rủi ro tài khoản
+INSERT INTO Risk_Assessments (user_id, risk_score, risk_level, total_violations) VALUES
+(1, 0.0, N'LOW', 0),
+(2, 65.0, N'HIGH', 1),
+(3, 95.0, N'CRITICAL', 3);
+
+-- 6. Nạp Cảnh báo chờ xử lý
+INSERT INTO Warnings (comment_id, user_id, analysis_id, priority, status) VALUES
+(2, 2, 2, N'MEDIUM', N'PENDING'),
+(3, 3, 3, N'HIGH', N'PENDING');
 GO

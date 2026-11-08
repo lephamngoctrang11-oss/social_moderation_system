@@ -1,28 +1,29 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from backend.app.api.v1.moderation import router as moderation_router
 
-app = FastAPI(
-    title="Social Media Moderation API",
-    description="Hệ thống Quản trị và Hỗ trợ Kiểm duyệt Bình luận Độc hại bằng AI",
-    version="1.0.0"
-)
+# Import các router từ thư mục api
+from backend.app.api.auth_router import router as auth_router
+from backend.app.api.user_router import router as user_router
+from backend.app.api.comment_router import router as comment_router
+from backend.app.api.admin_router import router as admin_router
 
-# Cấu hình CORS chấp nhận MỌI Origin (localhost, 127.0.0.1, mọi port)
+app = FastAPI(title="Social Moderation System API")
+
+# Cấu hình CORS để cho phép Flutter Web gọi API không bị lỗi "Failed to fetch"
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r".*",
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.include_router(moderation_router, prefix="/api/v1")
+# Đăng ký các router vào ứng dụng chính
+app.include_router(auth_router)
+app.include_router(user_router)
+app.include_router(comment_router)
+app.include_router(admin_router)
 
 @app.get("/")
 def root():
-    return {
-        "system": "Social Media Moderation API",
-        "status": "running",
-        "docs_url": "/docs"
-    }
+    return {"message": "Social Moderation Backend is running successfully!"}
