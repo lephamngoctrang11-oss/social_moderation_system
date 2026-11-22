@@ -1,20 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import Optional
-from datetime import datetime
-
-from backend.app.core.database import SessionLocal
+from datetime import datetime, timedelta
+from sqlalchemy import func, cast, Date
+from backend.app.core.database import get_db
 from backend.app.models.moderation import User, Video, Comment, AIAnalysis, Warning, AuditLog
-
-router = APIRouter(prefix="/api/admin", tags=["Admin Moderation & Dashboard"])
-
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+router = APIRouter()
 
 class ResolutionRequest(BaseModel):
     admin_id: int
@@ -31,6 +23,145 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
         "pending_warnings": db.query(Warning).filter(Warning.status == "PENDING").count()
     }
 
+@router.get(
+    "/dashboard/analytics",
+    summary="Lấy dữ liệu biểu đồ đa chiều có hỗ trợ lọc thời gian",
+)
+def get_dashboard_analytics(
+    filter_type: str = Query("week", description="week, month, year, custom"),
+    start_date: str | None = Query(None, description="YYYY-MM-DD nếu dùng custom"),
+    end_date: str | None = Query(None, description="YYYY-MM-DD nếu dùng custom"),
+    db: Session = Depends(get_db),
+):
+    today = datetime.utcnow().date()
+
+    # Xác định khoảng thời gian cần truy vấn
+    if filter_type == "week":
+        s_date = today - timedelta(days=6)
+        e_date = today
+    elif filter_type == "month":
+        s_date = today - timedelta(days=29)
+        e_date = today
+    elif filter_type == "year":
+        # Năm dương lịch hiện tại: từ tháng 1 đến tháng 12
+        s_date = today.replace(month=1, day=1)
+        e_date = today.replace(month=12, day=31)
+    elif filter_type == "custom" and start_date and end_date:
+        try:
+            s_date = datetime.strptime(start_date, "%Y-%m-%d").date()
+            e_date = datetime.strptime(end_date, "%Y-%m-%d").date()
+        except ValueError:
+            raise HTTPException(
+                status_code=400,
+                detail="Ngày không hợp lệ. Hãy dùng định dạng YYYY-MM-DD.",
+            )
+
+        if s_date > e_date:
+            raise HTTPException(
+                status_code=400,
+                detail="Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.",
+            )
+    else:
+        raise HTTPException(
+            status_code=400,
+            detail="Bộ lọc không hợp lệ hoặc thiếu start_date/end_date.",
+        )
+
+    # Truy vấn số liệu theo ngày trong khoảng đã chọn
+    warnings_query = (
+        db.query(
+            cast(Warning.created_at, Date).label("d"),
+            func.count(Warning.warning_id).label("cnt"),
+        )
+        .filter(cast(Warning.created_at, Date).between(s_date, e_date))
+        .group_by(cast(Warning.created_at, Date))
+        .all()
+    )
+
+    users_query = (
+        db.query(
+            cast(User.created_at, Date).label("d"),
+            func.count(User.user_id).label("cnt"),
+        )
+        .filter(cast(User.created_at, Date).between(s_date, e_date))
+        .group_by(cast(User.created_at, Date))
+        .all()
+    )
+
+    videos_query = (
+        db.query(
+            cast(Video.created_at, Date).label("d"),
+            func.count(Video.video_id).label("cnt"),
+        )
+        .filter(cast(Video.created_at, Date).between(s_date, e_date))
+        .group_by(cast(Video.created_at, Date))
+        .all()
+    )
+
+    warnings_map = {
+        row.d.strftime("%Y-%m-%d"): row.cnt for row in warnings_query
+    }
+    users_map = {
+        row.d.strftime("%Y-%m-%d"): row.cnt for row in users_query
+    }
+    videos_map = {
+        row.d.strftime("%Y-%m-%d"): row.cnt for row in videos_query
+    }
+
+    chart_data = []
+
+    if filter_type == "year":
+        # Gom số liệu theo tháng, tạo đủ 12 mục kể cả tháng chưa có dữ liệu
+        for month in range(1, 13):
+            month_prefix = f"{today.year}-{month:02d}-"
+
+            chart_data.append(
+                {
+                    "date": f"{today.year}-{month:02d}",
+                    "label": f"Thg {month:02d}",
+                    "violations": sum(
+                        count
+                        for date, count in warnings_map.items()
+                        if date.startswith(month_prefix)
+                    ),
+                    "new_users": sum(
+                        count
+                        for date, count in users_map.items()
+                        if date.startswith(month_prefix)
+                    ),
+                    "videos": sum(
+                        count
+                        for date, count in videos_map.items()
+                        if date.startswith(month_prefix)
+                    ),
+                }
+            )
+    else:
+        # Tuần, 30 ngày hoặc khoảng tùy chỉnh: một mục cho mỗi ngày
+        current_date = s_date
+
+        while current_date <= e_date:
+            date_key = current_date.strftime("%Y-%m-%d")
+
+            chart_data.append(
+                {
+                    "date": date_key,
+                    "label": current_date.strftime("%d/%m"),
+                    "violations": warnings_map.get(date_key, 0),
+                    "new_users": users_map.get(date_key, 0),
+                    "videos": videos_map.get(date_key, 0),
+                }
+            )
+
+            current_date += timedelta(days=1)
+
+    return {
+        "status": "success",
+        "filter_type": filter_type,
+        "start_date": s_date.strftime("%Y-%m-%d"),
+        "end_date": e_date.strftime("%Y-%m-%d"),
+        "analytics": chart_data,
+    }
 @router.get("/warnings/pending", summary="Xem danh sách bình luận vi phạm chờ duyệt")
 def get_pending_warnings(db: Session = Depends(get_db)):
     results = db.query(Warning, Comment, AIAnalysis, User)\
@@ -76,3 +207,39 @@ def resolve_warning(warning_id: int, data: ResolutionRequest, db: Session = Depe
     db.commit()
 
     return {"status": "success", "message": f"Đã xử lý cảnh cáo #{warning_id} thành công."}
+
+@router.get("/dashboard/chart-stats", summary="Lấy thống kê tần suất vi phạm 7 ngày gần nhất cho biểu đồ")
+def get_chart_stats(db: Session = Depends(get_db)):
+    end_date = datetime.utcnow().date()
+    start_date = end_date - timedelta(days=6)
+    
+    try:
+        results = db.query(
+            cast(Warning.created_at, Date).label("record_date"),
+            func.count(Warning.warning_id).label("total")
+        ).filter(
+            Warning.created_at >= datetime.combine(start_date, datetime.min.time())
+        ).group_by(
+            cast(Warning.created_at, Date)
+        ).all()
+        
+        data_map = {row.record_date.strftime("%Y-%m-%d"): row.total for row in results}
+    except Exception:
+        data_map = {}
+
+    chart_data = []
+    for i in range(6, -1, -1):
+        d = end_date - timedelta(days=i)
+        date_str = d.strftime("%Y-%m-%d")
+        label = d.strftime("%d/%m")
+        count = data_map.get(date_str, 0)
+        
+        chart_data.append({
+            "label": label,
+            "count": count
+        })
+        
+    return {
+        "status": "success",
+        "chart_data": chart_data
+    }

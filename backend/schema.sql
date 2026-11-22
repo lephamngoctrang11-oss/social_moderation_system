@@ -1,14 +1,3 @@
-USE master;
-GO
-
--- 1. Xóa Database cũ nếu đã tồn tại và tạo mới
-IF EXISTS (SELECT * FROM sys.databases WHERE name = 'SocialModerationDB')
-BEGIN
-    ALTER DATABASE SocialModerationDB SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-    DROP DATABASE SocialModerationDB;
-END
-GO
-
 CREATE DATABASE SocialModerationDB;
 GO
 
@@ -133,3 +122,4 @@ CREATE INDEX IX_Comments_ParentId ON Comments(parent_comment_id);
 CREATE INDEX IX_AI_Analysis_Flagged ON AI_Analysis(is_flagged);
 CREATE INDEX IX_Risk_User ON Risk_Assessments(user_id);
 GO
+

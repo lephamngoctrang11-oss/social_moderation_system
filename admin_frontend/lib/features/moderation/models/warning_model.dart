@@ -19,13 +19,13 @@ class WarningModel {
 
   factory WarningModel.fromJson(Map<String, dynamic> json) {
     return WarningModel(
-      warningId: json['warning_id'],
-      content: json['content'],
-      author: json['author'],
-      predictedLabel: json['predicted_label'],
-      toxicScore: (json['toxic_score'] as num).toDouble(),
-      priority: json['priority'],
-      createdAt: json['created_at'],
+      warningId: json['warning_id'] ?? 0,
+      content: json['content'] ?? '',
+      author: json['author'] ?? 'Unknown',
+      predictedLabel: json['predicted_label'] ?? 'Normal',
+      toxicScore: (json['toxic_score'] as num?)?.toDouble() ?? 0.0,
+      priority: json['priority'] ?? 'MEDIUM',
+      createdAt: json['created_at'] ?? '',
     );
   }
 }

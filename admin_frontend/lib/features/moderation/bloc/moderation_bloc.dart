@@ -6,7 +6,6 @@ import 'moderation_event.dart';
 import 'moderation_state.dart';
 
 class ModerationBloc extends Bloc<ModerationEvent, ModerationState> {
-  // Đổi port hoặc IP nếu Backend chạy khác địa chỉ (127.0.0.1:8000)
   final String baseUrl = "http://127.0.0.1:8000/api/admin";
 
   ModerationBloc() : super(ModerationInitial()) {
@@ -26,7 +25,11 @@ class ModerationBloc extends Bloc<ModerationEvent, ModerationState> {
         final warnings = data.map((e) => WarningModel.fromJson(e)).toList();
         emit(ModerationLoaded(warnings));
       } else {
-        emit(ModerationError("Lỗi tải dữ liệu: ${response.statusCode}"));
+        emit(
+          ModerationError(
+            "Lỗi tải danh sách chờ duyệt: ${response.statusCode}",
+          ),
+        );
       }
     } catch (e) {
       emit(ModerationError("Không thể kết nối đến Backend: $e"));
@@ -45,25 +48,20 @@ class ModerationBloc extends Bloc<ModerationEvent, ModerationState> {
           "admin_id": event.adminId,
           "action_name": event.actionName,
           "approve": event.approve,
-          "notes": event.approve
-              ? "Admin confirmed violation"
-              : "Admin rejected false positive",
+          "notes": event.notes,
         }),
       );
 
       if (response.statusCode == 200) {
-        emit(
-          ModerationActionSuccess(
-            "Đã xử lý thành công cảnh cáo #${event.warningId}",
-          ),
-        );
-        // Tự động load lại danh sách sau khi thao tác
+        final data = json.decode(response.body);
+        emit(ModerationActionSuccess(data['message'] ?? "Xử lý thành công"));
+        // Tự động làm mới lại danh sách sau khi xử lý xong
         add(FetchPendingWarnings());
       } else {
-        emit(ModerationError("Xử lý thất bại: ${response.body}"));
+        emit(ModerationError("Lỗi xử lý cảnh cáo: ${response.statusCode}"));
       }
     } catch (e) {
-      emit(ModerationError("Lỗi kết nối: $e"));
+      emit(ModerationError("Lỗi kết nối khi gửi yêu cầu: $e"));
     }
   }
 }

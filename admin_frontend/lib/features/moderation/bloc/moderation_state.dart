@@ -11,12 +11,12 @@ class ModerationLoaded extends ModerationState {
   ModerationLoaded(this.warnings);
 }
 
-class ModerationError extends ModerationState {
-  final String message;
-  ModerationError(this.message);
-}
-
 class ModerationActionSuccess extends ModerationState {
   final String message;
   ModerationActionSuccess(this.message);
+}
+
+class ModerationError extends ModerationState {
+  final String message;
+  ModerationError(this.message);
 }

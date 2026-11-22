@@ -1,28 +1,43 @@
+import 'package:admin_frontend/shared/layouts/main_shell.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'features/moderation/bloc/moderation_bloc.dart';
-import 'features/moderation/screens/moderation_screen.dart';
+import 'features/auth/screens/login_screen.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const AdminApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class AdminApp extends StatefulWidget {
+  const AdminApp({super.key});
+
+  @override
+  State<AdminApp> createState() => _AdminAppState();
+}
+
+class _AdminAppState extends State<AdminApp> {
+  bool _isLoggedIn = false;
+  String _loggedUsername = "";
+  String _loggedRole = "";
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Social Moderation Admin Web',
+      title: 'Social Moderation Admin Panel',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
       ),
-      home: BlocProvider(
-        create: (context) => ModerationBloc(),
-        child: const ModerationScreen(),
-      ),
+      home: _isLoggedIn
+          ? MainShell(username: _loggedUsername, role: _loggedRole)
+          : LoginScreen(
+              onLoginSuccess: (username, role) {
+                setState(() {
+                  _isLoggedIn = true;
+                  _loggedUsername = username;
+                  _loggedRole = role;
+                });
+              },
+            ),
     );
   }
 }

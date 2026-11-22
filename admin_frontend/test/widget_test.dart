@@ -6,7 +6,7 @@ void main() {
     WidgetTester tester,
   ) async {
     // 1. Khởi chạy ứng dụng ModerationAdminApp
-    await tester.pumpWidget(const MyApp());
+    await tester.pumpWidget(const AdminApp());
 
     // 2. Kiểm tra xem Tiêu đề ứng dụng Admin có hiển thị trên màn hình không
     expect(
