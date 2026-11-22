@@ -14,6 +14,7 @@ class AIService:
             self.model = joblib.load(model_path)
             self.vectorizer = joblib.load(vec_path)
             self.is_ready = True
+            self.model_version = os.path.basename(model_path)
         except Exception as e:
             print(f"Lỗi load AI model: {e}")
             self.is_ready = False
@@ -33,14 +34,18 @@ class AIService:
         
         # 3. DỰ ĐOÁN
         pred_idx = self.model.predict(text_vec)[0]
-        pred_label = self.labels_map[pred_idx]
-        
-        # Lấy xác suất của nhãn cao nhất
         probs = self.model.predict_proba(text_vec)[0]
-        confidence = float(probs[pred_idx])
-        
-        # Tính Toxic Score (tổng xác suất của các nhãn vi phạm 1, 2, 3)
-        toxic_score = float(sum(probs[1:]))
+        classes = list(self.model.classes_)
+        predicted_class_index = classes.index(pred_idx)
+        class_id = int(pred_idx)
+        pred_label = self.labels_map[class_id]
+        confidence = float(probs[predicted_class_index])
+
+        # Sum probabilities for all trained non-clean classes, using the
+        # estimator's class order instead of assuming it is always 0..3.
+        toxic_score = float(
+            sum(prob for label, prob in zip(classes, probs) if int(label) != 0)
+        )
         
         # Gắn cờ nếu điểm độc hại >= 0.50
         is_flagged = toxic_score >= 0.50

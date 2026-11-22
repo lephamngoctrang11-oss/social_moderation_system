@@ -24,7 +24,9 @@ Android Emulator cần dùng host `10.0.2.2`:
 flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
 ```
 
-Trang chủ tải danh sách video công khai từ `GET /api/user/feed` (chỉ video có trạng thái `active`). Video phát từ `video_url`; nếu trường này đang `NULL`, giao diện hiện ảnh `thumbnail_url` và báo đang dùng ảnh bìa. Hồ sơ, tim, lưu, theo dõi, bình luận, hộp thư và thông báo yêu cầu đăng nhập; khách vẫn xem được feed.
+Trang chủ tải danh sách video công khai từ `GET /api/user/feed` (chỉ video có trạng thái `active`). Video phát từ `video_url`; `thumbnail_url` có thể để `NULL`. Khách có thể xem feed, tìm kiếm và đọc bình luận đã được duyệt. Tài khoản đã đăng nhập có thể thích/bỏ thích, lưu/bỏ lưu, xem danh sách video yêu thích/đã lưu, bình luận/trả lời và xóa bình luận của mình.
+
+Khi gửi bình luận, backend gọi model đã train và trả kết quả duyệt ngay trong response. Bình luận sạch được hiển thị; bình luận bị gắn cờ được giữ ẩn chờ admin, đồng thời cập nhật điểm tài khoản và tạo thông báo cho user/admin theo chính sách tại `backend/app/services/comment_moderation_service.py`.
 
 Để video phát trên mobile, đảm bảo Android manifest có quyền `INTERNET` và cho phép cleartext HTTP khi đang chạy local. Dùng URL video MP4 có thể truy cập từ thiết bị/emulator; trong Android Emulator, dùng `10.0.2.2` thay cho `127.0.0.1`.
 

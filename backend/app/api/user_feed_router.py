@@ -25,6 +25,7 @@ def get_public_feed(
 ):
     comment_counts = (
         db.query(Comment.video_id.label("video_id"), func.count(Comment.comment_id).label("total"))
+        .filter(Comment.moderation_status == "APPROVED", Comment.deleted_at.is_(None))
         .group_by(Comment.video_id)
         .subquery()
     )
@@ -85,6 +86,7 @@ def search_public_content(
 
     comment_counts = (
         db.query(Comment.video_id.label("video_id"), func.count(Comment.comment_id).label("total"))
+        .filter(Comment.moderation_status == "APPROVED", Comment.deleted_at.is_(None))
         .group_by(Comment.video_id)
         .subquery()
     )
@@ -165,7 +167,12 @@ def get_video_comments(
     rows = (
         db.query(Comment, User)
         .join(User, User.user_id == Comment.author_id)
-        .filter(Comment.video_id == video_id, User.status != "banned")
+        .filter(
+            Comment.video_id == video_id,
+            Comment.moderation_status == "APPROVED",
+            Comment.deleted_at.is_(None),
+            User.status != "banned",
+        )
         .order_by(Comment.created_at.desc(), Comment.comment_id.desc())
         .limit(limit)
         .all()
@@ -175,6 +182,7 @@ def get_video_comments(
         "comments": [
             {
                 "comment_id": comment.comment_id,
+                "parent_comment_id": comment.parent_comment_id,
                 "content": comment.content,
                 "created_at": comment.created_at,
                 "author": {

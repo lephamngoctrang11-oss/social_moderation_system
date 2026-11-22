@@ -14,6 +14,7 @@ CREATE TABLE Users (
     display_name NVARCHAR(100) NOT NULL,
     avatar_url NVARCHAR(255) NOT NULL DEFAULT '/uploads/avatars/avata1.jpg',
     status NVARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'warned', 'restricted', 'banned')),
+    account_score INT NOT NULL DEFAULT 100 CHECK (account_score BETWEEN 0 AND 1000),
     created_at DATETIME NOT NULL DEFAULT GETDATE(),
     updated_at DATETIME NOT NULL DEFAULT GETDATE()
 );
@@ -46,6 +47,22 @@ CREATE TABLE Videos (
     created_at DATETIME NOT NULL DEFAULT GETDATE()
 );
 
+CREATE TABLE Video_Likes (
+    like_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id),
+    video_id INT NOT NULL FOREIGN KEY REFERENCES Videos(video_id),
+    created_at DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT UQ_Video_Likes_user_video UNIQUE (user_id, video_id)
+);
+
+CREATE TABLE Saved_Videos (
+    saved_video_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id),
+    video_id INT NOT NULL FOREIGN KEY REFERENCES Videos(video_id),
+    created_at DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT UQ_Saved_Videos_user_video UNIQUE (user_id, video_id)
+);
+
 -- 4. Bảng Comments (Hỗ trợ cả bình luận gốc và trả lời bình luận - Reply)
 CREATE TABLE Comments (
     comment_id INT IDENTITY(1,1) PRIMARY KEY,
@@ -53,7 +70,9 @@ CREATE TABLE Comments (
     author_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id),
     parent_comment_id INT NULL FOREIGN KEY REFERENCES Comments(comment_id), -- NULL: Comment gốc | Có ID: Reply
     content NVARCHAR(MAX) NOT NULL,
-    created_at DATETIME NOT NULL DEFAULT GETDATE()
+    created_at DATETIME NOT NULL DEFAULT GETDATE(),
+    moderation_status NVARCHAR(20) NOT NULL DEFAULT 'APPROVED' CHECK (moderation_status IN ('APPROVED', 'PENDING', 'HIDDEN')),
+    deleted_at DATETIME NULL
 );
 
 -- 5. Bảng AI_Analysis (Kết quả phân tích từ AI)
@@ -64,7 +83,10 @@ CREATE TABLE AI_Analysis (
     toxic_score FLOAT NOT NULL CHECK (toxic_score BETWEEN 0.0 AND 1.0),
     confidence FLOAT NOT NULL CHECK (confidence BETWEEN 0.0 AND 1.0),
     is_flagged BIT NOT NULL DEFAULT 0,
-    analyzed_at DATETIME NOT NULL DEFAULT GETDATE()
+    analyzed_at DATETIME NOT NULL DEFAULT GETDATE(),
+    moderation_decision NVARCHAR(20) NULL,
+    account_score_delta INT NOT NULL DEFAULT 0,
+    model_version NVARCHAR(100) NULL
 );
 
 -- 6. Bảng Risk_Assessments (Điểm rủi ro tài khoản)
@@ -74,6 +96,7 @@ CREATE TABLE Risk_Assessments (
     risk_score FLOAT NOT NULL DEFAULT 0.0,
     risk_level NVARCHAR(20) NOT NULL DEFAULT 'LOW' CHECK (risk_level IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')),
     total_violations INT NOT NULL DEFAULT 0,
+    total_ai_flags INT NOT NULL DEFAULT 0,
     last_evaluated_at DATETIME NOT NULL DEFAULT GETDATE()
 );
 
@@ -96,6 +119,37 @@ CREATE TABLE Warnings (
     analysis_id INT NOT NULL FOREIGN KEY REFERENCES AI_Analysis(analysis_id),
     priority NVARCHAR(20) NOT NULL DEFAULT 'MEDIUM' CHECK (priority IN ('LOW', 'MEDIUM', 'HIGH')),
     status NVARCHAR(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED')),
+    created_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+CREATE TABLE User_Notifications (
+    notification_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id),
+    comment_id INT NULL FOREIGN KEY REFERENCES Comments(comment_id),
+    title NVARCHAR(150) NOT NULL,
+    message NVARCHAR(MAX) NOT NULL,
+    is_read BIT NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+
+CREATE TABLE Points_Ledger (
+    ledger_id INT IDENTITY(1,1) PRIMARY KEY,
+    user_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id) ON DELETE CASCADE,
+    points_delta INT NOT NULL CHECK (points_delta <> 0),
+    action_type NVARCHAR(30) NOT NULL,
+    reference_id INT NOT NULL,
+    description NVARCHAR(150) NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT UQ_Points_Ledger_user_action_ref UNIQUE (user_id, action_type, reference_id)
+);
+
+CREATE TABLE Admin_Notifications (
+    notification_id INT IDENTITY(1,1) PRIMARY KEY,
+    admin_id INT NULL FOREIGN KEY REFERENCES Admin_Users(admin_id),
+    warning_id INT NULL FOREIGN KEY REFERENCES Warnings(warning_id),
+    title NVARCHAR(150) NOT NULL,
+    message NVARCHAR(MAX) NOT NULL,
+    is_read BIT NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL DEFAULT GETDATE()
 );
 
@@ -136,4 +190,9 @@ GO
 CREATE INDEX IX_Comments_VideoId ON Comments(video_id);
 CREATE INDEX IX_Comments_ParentId ON Comments(parent_comment_id);
 CREATE INDEX IX_AI_Analysis_Flagged ON AI_Analysis(is_flagged);
+CREATE INDEX IX_Video_Likes_video_id ON Video_Likes(video_id);
+CREATE INDEX IX_Saved_Videos_user_id ON Saved_Videos(user_id);
+CREATE INDEX IX_User_Notifications_user_read ON User_Notifications(user_id, is_read, created_at DESC);
+CREATE INDEX IX_Points_Ledger_user_created ON Points_Ledger(user_id, created_at DESC);
+CREATE INDEX IX_Admin_Notifications_admin_read ON Admin_Notifications(admin_id, is_read, created_at DESC);
 GO

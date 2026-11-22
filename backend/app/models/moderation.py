@@ -11,6 +11,7 @@ from sqlalchemy import (
     text,
     Unicode as String,
     UnicodeText as Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
 from backend.app.core.database import Base
@@ -34,6 +35,7 @@ class User(Base):
         nullable=False,
     )
     status = Column(String(20), default="active", nullable=False)
+    account_score = Column(Integer, default=100, server_default=text("100"), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
@@ -67,6 +69,57 @@ class Video(Base):
     status = Column(String(20), default="active", nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
+class VideoLike(Base):
+    __tablename__ = "Video_Likes"
+    __table_args__ = (
+        UniqueConstraint("user_id", "video_id", name="UQ_Video_Likes_user_video"),
+        {"extend_existing": True},
+    )
+    like_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("Users.user_id"), nullable=False)
+    video_id = Column(Integer, ForeignKey("Videos.video_id"), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+class SavedVideo(Base):
+    __tablename__ = "Saved_Videos"
+    __table_args__ = (
+        UniqueConstraint("user_id", "video_id", name="UQ_Saved_Videos_user_video"),
+        {"extend_existing": True},
+    )
+    saved_video_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("Users.user_id"), nullable=False)
+    video_id = Column(Integer, ForeignKey("Videos.video_id"), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+class UserFollow(Base):
+    __tablename__ = "User_Follows"
+    __table_args__ = (
+        UniqueConstraint("follower_id", "followed_id", name="UQ_User_Follows_pair"),
+        CheckConstraint("follower_id <> followed_id", name="CK_User_Follows_not_self"),
+        {"extend_existing": True},
+    )
+    follow_id = Column(Integer, primary_key=True, autoincrement=True)
+    follower_id = Column(Integer, ForeignKey("Users.user_id", ondelete="CASCADE"), nullable=False)
+    followed_id = Column(Integer, ForeignKey("Users.user_id"), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+class VideoView(Base):
+    __tablename__ = "Video_Views"
+    __table_args__ = (UniqueConstraint("user_id", "video_id", name="UQ_Video_Views_user_video"), {"extend_existing": True})
+    view_id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("Users.user_id"), nullable=False)
+    video_id = Column(Integer, ForeignKey("Videos.video_id"), nullable=False)
+    viewed_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+class DirectMessage(Base):
+    __tablename__ = "Direct_Messages"
+    __table_args__ = ({"extend_existing": True},)
+    message_id = Column(Integer, primary_key=True, autoincrement=True)
+    sender_id = Column(Integer, ForeignKey("Users.user_id"), nullable=False)
+    recipient_id = Column(Integer, ForeignKey("Users.user_id"), nullable=False)
+    video_id = Column(Integer, ForeignKey("Videos.video_id", ondelete="SET NULL"), nullable=True)
+    message_text = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 class Comment(Base):
     __tablename__ = "Comments"
     __table_args__ = {'extend_existing': True}
@@ -76,6 +129,8 @@ class Comment(Base):
     parent_comment_id = Column(Integer, ForeignKey("Comments.comment_id"), nullable=True)
     content = Column(Text, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
+    moderation_status = Column(String(20), default="APPROVED", server_default="APPROVED", nullable=False)
+    deleted_at = Column(DateTime, nullable=True)
 
     author = relationship("User", back_populates="comments", foreign_keys=[author_id])
     ai_analysis = relationship("AIAnalysis", back_populates="comment", uselist=False)
@@ -90,6 +145,9 @@ class AIAnalysis(Base):
     confidence = Column(Float, nullable=False)
     is_flagged = Column(Boolean, default=False, nullable=False)
     analyzed_at = Column(DateTime, default=datetime.utcnow)
+    moderation_decision = Column(String(20), nullable=True)
+    account_score_delta = Column(Integer, default=0, nullable=False)
+    model_version = Column(String(100), nullable=True)
 
     comment = relationship("Comment", back_populates="ai_analysis")
 
@@ -101,6 +159,7 @@ class RiskAssessment(Base):
     risk_score = Column(Float, default=0.0, nullable=False)
     risk_level = Column(String(20), default="LOW", nullable=False)
     total_violations = Column(Integer, default=0, nullable=False)
+    total_ai_flags = Column(Integer, default=0, nullable=False)
     last_evaluated_at = Column(DateTime, default=datetime.utcnow)
 
     user = relationship("User", back_populates="risk_assessment")
@@ -126,6 +185,42 @@ class Warning(Base):
     priority = Column(String(20), default="MEDIUM", nullable=False)
     status = Column(String(20), default="PENDING", nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+class UserNotification(Base):
+    __tablename__ = "User_Notifications"
+    __table_args__ = {"extend_existing": True}
+    notification_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("Users.user_id"), nullable=False)
+    comment_id = Column(Integer, ForeignKey("Comments.comment_id"), nullable=True)
+    title = Column(String(150), nullable=False)
+    message = Column(Text, nullable=False)
+    is_read = Column(Boolean, default=False, server_default=text("0"), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+class PointsLedger(Base):
+    __tablename__ = "Points_Ledger"
+    __table_args__ = (
+        UniqueConstraint("user_id", "action_type", "reference_id", name="UQ_Points_Ledger_user_action_ref"),
+        {"extend_existing": True},
+    )
+    ledger_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("Users.user_id", ondelete="CASCADE"), nullable=False)
+    points_delta = Column(Integer, nullable=False)
+    action_type = Column(String(30), nullable=False)
+    reference_id = Column(Integer, nullable=False)
+    description = Column(String(150), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+class AdminNotification(Base):
+    __tablename__ = "Admin_Notifications"
+    __table_args__ = {"extend_existing": True}
+    notification_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    admin_id = Column(Integer, ForeignKey("Admin_Users.admin_id"), nullable=True)
+    warning_id = Column(Integer, ForeignKey("Warnings.warning_id"), nullable=True)
+    title = Column(String(150), nullable=False)
+    message = Column(Text, nullable=False)
+    is_read = Column(Boolean, default=False, server_default=text("0"), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 class AuditLog(Base):
     __tablename__ = "Audit_Logs"
@@ -167,3 +262,6 @@ class ModerationAction(Base):
     action_type = Column(String(30), nullable=False)
     reason = Column(Text, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+

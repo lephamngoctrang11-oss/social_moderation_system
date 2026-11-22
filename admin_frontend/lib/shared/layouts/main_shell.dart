@@ -1,6 +1,7 @@
 import 'package:admin_frontend/features/moderation/bloc/moderation_event.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:dio/dio.dart';
 import '../../features/dashboard/screens/dashboard_screen.dart';
 import '../../features/moderation/screens/moderation_screen.dart';
 import '../../features/moderation/bloc/moderation_bloc.dart';
@@ -19,6 +20,57 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   // Quản lý chỉ mục trang đang chọn (0: Dashboard, 1: Moderation, ...)
   int _currentIndex = 0;
+
+  Future<void> _showNotifications() async {
+    try {
+      final response = await Dio().get(
+        'http://127.0.0.1:8000/api/admin/notifications',
+        queryParameters: {'unread_only': true},
+      );
+      final payload = Map<String, dynamic>.from(response.data as Map);
+      final notifications = (payload['notifications'] as List<dynamic>? ?? [])
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList();
+      if (!mounted) return;
+      showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheetContext) => SafeArea(
+          child: SizedBox(
+            height: MediaQuery.sizeOf(sheetContext).height * 0.65,
+            child: ListView(
+              children: [
+                const ListTile(
+                  title: Text('Thông báo kiểm duyệt', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                ),
+                if (notifications.isEmpty)
+                  const ListTile(title: Text('Không có cảnh báo mới.')),
+                ...notifications.map((item) => ListTile(
+                  leading: const Icon(Icons.shield_outlined, color: Colors.orange),
+                  title: Text((item['title'] ?? '').toString()),
+                  subtitle: Text((item['message'] ?? '').toString()),
+                  onTap: () async {
+                    final id = (item['notification_id'] as num).toInt();
+                    try {
+                      await Dio().post(
+                        'http://127.0.0.1:8000/api/admin/notifications/$id/read',
+                      );
+                    } catch (_) {}
+                  },
+                )),
+              ],
+            ),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Không tải được thông báo: $error')),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -172,7 +224,7 @@ class _MainShellState extends State<MainShell> {
                               color: Color(0xFF9CA3AF),
                               size: 22,
                             ),
-                            onPressed: () {},
+                            onPressed: _showNotifications,
                           ),
                           const SizedBox(width: 16),
                           Container(

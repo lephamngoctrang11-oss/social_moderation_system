@@ -10,6 +10,8 @@ from backend.app.api.comment_router import router as comment_router
 from backend.app.api.admin_router import router as admin_router
 from backend.app.api.user_auth_router import router as user_auth_router
 from backend.app.api.user_feed_router import router as user_feed_router
+from backend.app.api.user_interaction_router import router as user_interaction_router
+from backend.app.api.user_social_router import router as user_social_router
 
 app = FastAPI(title="Social Moderation System API")
 
@@ -17,9 +19,11 @@ app = FastAPI(title="Social Moderation System API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    # The Flutter client uses an Authorization bearer token, not cookies.
+    # Disable credentialed CORS so wildcard development origins pass preflight.
+    allow_credentials=False,
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
 # Đăng ký các router vào ứng dụng chính
@@ -30,9 +34,13 @@ app.include_router(admin_router)
 app.include_router(admin_router, prefix="/api/admin")
 app.include_router(user_auth_router)
 app.include_router(user_feed_router)
+app.include_router(user_interaction_router)
+app.include_router(user_social_router)
 
 uploads_dir = Path(__file__).resolve().parents[1] / "uploads"
 app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
 @app.get("/")
 def root():
     return {"message": "Social Moderation Backend is running successfully!"}
+
+

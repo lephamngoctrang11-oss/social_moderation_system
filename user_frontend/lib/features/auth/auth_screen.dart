@@ -78,7 +78,8 @@ class _AuthScreenState extends State<AuthScreen> {
     );
     if (!mounted) return;
     setState(() {
-      _user = Map<String, dynamic>.from(result['user'] as Map);
+      _user = Map<String, dynamic>.from(result['user'] as Map)
+        ..['access_token'] = result['access_token'];
       _mode = AuthMode.signedIn;
       _message = 'Tài khoản đã được xác minh thành công.';
     });
@@ -92,7 +93,8 @@ class _AuthScreenState extends State<AuthScreen> {
     );
     if (!mounted) return;
     setState(() {
-      _user = Map<String, dynamic>.from(result['user'] as Map);
+      _user = Map<String, dynamic>.from(result['user'] as Map)
+        ..['access_token'] = result['access_token'];
       _mode = AuthMode.signedIn;
       _message = 'Đăng nhập thành công.';
     });

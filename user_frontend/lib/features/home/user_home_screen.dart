@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../core/auth_api.dart';
 import '../../core/feed_api.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'widgets/comments_sheet.dart';
+import 'widgets/account_points_sheet.dart';
+import 'widgets/user_notifications_sheet.dart';
+import 'widgets/profile_screen.dart';
+import 'widgets/explore_screen.dart';
+import 'widgets/messages_sheet.dart';
 
 class UserHomeScreen extends StatefulWidget {
   const UserHomeScreen({
@@ -26,15 +33,26 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
   final _pageController = PageController();
   final _searchController = TextEditingController();
   final List<_FeedPost> _posts = [];
+  final Map<int, int> _likeCounts = {};
+  final Map<int, int> _commentCounts = {};
   bool _loadingFeed = true;
   String? _feedError;
+  bool _isProfile = false;
+  bool _isExplore = false;
+  bool _followingOnly = false;
+  bool _loadingMore = false;
+  String _exploreQuery = '';
 
   final Set<int> _liked = {};
   final Set<int> _saved = {};
+  final Set<int> _followingIds = {};
   int _currentPost = 0;
   int _mobileTab = 0;
+  DateTime _lastWheelAction = DateTime.fromMillisecondsSinceEpoch(0);
+  Offset? _webDragStart;
 
   Map<String, dynamic> get _user => widget.user ?? const {};
+  String? get _token => _user['access_token']?.toString();
   String get _displayName =>
       (_user['display_name'] ?? _user['username'] ?? 'Khách').toString();
 
@@ -44,20 +62,63 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
     _loadFeed();
   }
 
-  Future<void> _loadFeed() async {
+  Future<void> _loadFeed({bool followingOnly = false}) async {
     setState(() {
       _loadingFeed = true;
       _feedError = null;
     });
     try {
-      final rows = await _feedApi.loadFeed();
+      final rows = _token == null
+          ? await _feedApi.loadFeed()
+          : followingOnly
+          ? await _feedApi.loadFollowingFeed(_token!)
+          : await _feedApi.loadRecommendations(_token!);
       if (!mounted) return;
+      final posts = rows.map(_FeedPost.fromJson).toList();
+      Map<String, dynamic>? interactions;
+      if (_token != null) {
+        try {
+          interactions = await _feedApi.loadMyInteractions(_token!);
+        } catch (_) {}
+      }
       setState(() {
         _posts
           ..clear()
-          ..addAll(rows.map(_FeedPost.fromJson));
+          ..addAll(posts);
+        _likeCounts
+          ..clear()
+          ..addEntries(posts.map((p) => MapEntry(p.videoId, p.likes)));
+        _commentCounts
+          ..clear()
+          ..addEntries(posts.map((p) => MapEntry(p.videoId, p.comments)));
+        _liked
+          ..clear()
+          ..addAll(
+            (interactions?['liked_video_ids'] as List<dynamic>? ?? []).map(
+              (x) => (x as num).toInt(),
+            ),
+          );
+        _saved
+          ..clear()
+          ..addAll(
+            (interactions?['saved_video_ids'] as List<dynamic>? ?? []).map(
+              (x) => (x as num).toInt(),
+            ),
+          );
+        _followingIds
+          ..clear()
+          ..addAll(
+            (interactions?['followed_user_ids'] as List<dynamic>? ?? []).map(
+              (x) => (x as num).toInt(),
+            ),
+          );
         _currentPost = 0;
+        _followingOnly = followingOnly;
+        _isProfile = false;
+        _isExplore = false;
       });
+      if (posts.isNotEmpty && _token != null)
+        _recordVideoView(posts.first.videoId);
     } catch (_) {
       if (!mounted) return;
       setState(
@@ -95,7 +156,13 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
             child: Row(
               children: [
                 SizedBox(width: 218, child: _webNavigation()),
-                Expanded(child: _webFeed()),
+                Expanded(
+                  child: _isProfile
+                      ? _profilePage()
+                      : _isExplore
+                      ? _explorePage()
+                      : _webFeed(),
+                ),
               ],
             ),
           ),
@@ -138,7 +205,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
             TextButton(
               onPressed: () => _requireAuth(
                 () =>
-                    _showNotice('Danh sách đang theo dõi sẽ xuất hiện ở đây.'),
+                    () => _loadFeed(followingOnly: true),
               ),
               child: const Text(
                 'Đang theo dõi',
@@ -188,9 +255,8 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                 tooltip: 'Tài khoản',
                 onSelected: (value) {
                   if (value == 'logout') widget.onLogout();
-                  if (value == 'profile') _showAccount();
-                  if (value == 'settings')
-                    _showNotice('Cài đặt tài khoản sẽ được bổ sung sau.');
+                  if (value == 'profile') _showProfile();
+                  if (value == 'settings') _showPoints();
                 },
                 itemBuilder: (context) => const [
                   PopupMenuItem(
@@ -240,32 +306,30 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
           _navButton(
             Icons.home_rounded,
             'Trang chủ',
-            selected: true,
-            onTap: () {},
+            selected: !_isProfile && !_isExplore && !_followingOnly,
+            onTap: _showHome,
           ),
           _navButton(
             Icons.explore_outlined,
             'Khám phá',
-            onTap: () => _showNotice('Khám phá video sẽ được kết nối sau.'),
+            selected: _isExplore,
+            onTap: _showExplore,
           ),
           _navButton(
             Icons.people_outline_rounded,
             'Đang theo dõi',
-            onTap: () => _requireAuth(
-              () => _showNotice('Danh sách đang theo dõi sẽ xuất hiện ở đây.'),
-            ),
+            onTap: () => _requireAuth(() => _loadFeed(followingOnly: true)),
           ),
           _navButton(
             Icons.inbox_outlined,
             'Tin nhắn',
-            onTap: () => _requireAuth(
-              () => _showNotice('Tin nhắn sẽ được bổ sung sau.'),
-            ),
+            onTap: () => _requireAuth(_showMessages),
           ),
           _navButton(
             Icons.person_outline_rounded,
             'Hồ sơ',
-            onTap: () => _requireAuth(_showAccount),
+            selected: _isProfile,
+            onTap: () => _requireAuth(_showProfile),
           ),
           const Spacer(),
           const Divider(),
@@ -333,75 +397,93 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
       return _feedStatus(mobile: false);
     }
     final post = _posts[_currentPost];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final mediaWidth = (constraints.maxWidth * 0.48)
-            .clamp(330.0, 500.0)
-            .toDouble();
-        return Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 22),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 920),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      SizedBox(
-                        width: mediaWidth,
-                        child: AspectRatio(
-                          aspectRatio: 0.68,
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(18),
-                            child: _media(post, mobile: false, active: true),
+    return Listener(
+      onPointerSignal: _handleWebPointerSignal,
+      onPointerDown: (event) {
+        if (event.kind == PointerDeviceKind.mouse)
+          _webDragStart = event.position;
+      },
+      onPointerUp: (event) {
+        final start = _webDragStart;
+        _webDragStart = null;
+        if (start == null || event.kind != PointerDeviceKind.mouse) return;
+        final delta = event.position.dy - start.dy;
+        if (delta.abs() < 55) return;
+        if (delta < 0) {
+          _nextPost();
+        } else {
+          _previousPost();
+        }
+      },
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final mediaWidth = (constraints.maxWidth * 0.48)
+              .clamp(330.0, 500.0)
+              .toDouble();
+          return Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 22),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 920),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: mediaWidth,
+                          child: AspectRatio(
+                            aspectRatio: 0.68,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(18),
+                              child: _media(post, mobile: false, active: true),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 18),
-                      _actionRail(_currentPost, post, compact: false),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Padding(
-                    padding: EdgeInsets.only(
-                      left: (constraints.maxWidth - mediaWidth - 90) / 2,
-                    ),
-                    child: SizedBox(
-                      width: mediaWidth,
-                      child: _postDetails(post),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Center(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          onPressed: _previousPost,
-                          icon: const Icon(Icons.keyboard_arrow_up_rounded),
-                        ),
-                        Text(
-                          '${_currentPost + 1} / ${_posts.length}',
-                          style: const TextStyle(color: Color(0xFF777985)),
-                        ),
-                        IconButton(
-                          onPressed: _nextPost,
-                          icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                        ),
+                        const SizedBox(width: 18),
+                        _actionRail(_currentPost, post, compact: false),
                       ],
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: EdgeInsets.only(
+                        left: (constraints.maxWidth - mediaWidth - 90) / 2,
+                      ),
+                      child: SizedBox(
+                        width: mediaWidth,
+                        child: _postDetails(post),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Center(
+                      child: Text(
+                        '${_currentPost + 1} / ${_posts.length}',
+                        style: const TextStyle(color: Color(0xFF777985)),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
+  }
+
+  void _handleWebPointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent) return;
+    final now = DateTime.now();
+    if (now.difference(_lastWheelAction).inMilliseconds < 480) return;
+    _lastWheelAction = now;
+    if (event.scrollDelta.dy > 0) {
+      _nextPost();
+    } else if (event.scrollDelta.dy < 0) {
+      _previousPost();
+    }
   }
 
   Widget _feedStatus({required bool mobile}) {
@@ -440,16 +522,19 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
         bottom: false,
         child: Column(
           children: [
-            _mobileHeader(),
+            if (!_isProfile && !_isExplore) _mobileHeader(),
             Expanded(
-              child: _loadingFeed || _feedError != null || _posts.isEmpty
+              child: _isProfile
+                  ? _profilePage()
+                  : _isExplore
+                  ? _explorePage()
+                  : _loadingFeed || _feedError != null || _posts.isEmpty
                   ? _feedStatus(mobile: true)
                   : PageView.builder(
                       controller: _pageController,
                       scrollDirection: Axis.vertical,
                       itemCount: _posts.length,
-                      onPageChanged: (index) =>
-                          setState(() => _currentPost = index),
+                      onPageChanged: _onPageChanged,
                       itemBuilder: (context, index) {
                         final post = _posts[index];
                         return Stack(
@@ -491,14 +576,12 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
           const SizedBox(width: 16),
           GestureDetector(
             onTap: () =>
-                widget.user == null ? widget.onLoginRequired() : _showAccount(),
+                widget.user == null ? widget.onLoginRequired() : _showProfile(),
             child: _avatar(_user['avatar_url']?.toString(), radius: 17),
           ),
           const Spacer(),
           TextButton(
-            onPressed: () => _requireAuth(
-              () => _showNotice('Danh sách đang theo dõi sẽ xuất hiện ở đây.'),
-            ),
+            onPressed: () => _requireAuth(() => _loadFeed(followingOnly: true)),
             child: const Text(
               'Đang theo dõi',
               style: TextStyle(color: Colors.white70),
@@ -506,7 +589,7 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
           ),
           const Text('│', style: TextStyle(color: Colors.white38)),
           TextButton(
-            onPressed: () {},
+            onPressed: () => _loadFeed(),
             child: const Text(
               'Dành cho bạn',
               style: TextStyle(
@@ -546,14 +629,16 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
           return Expanded(
             child: InkWell(
               onTap: () {
-                setState(() => _mobileTab = index);
+                setState(() {
+                  _mobileTab = index;
+                  _isProfile = false;
+                  _isExplore = false;
+                });
                 if (index == 2) _requireAuth(_uploadInfo);
-                if (index == 3)
-                  _requireAuth(
-                    () => _showNotice('Tin nhắn sẽ được bổ sung sau.'),
-                  );
-                if (index == 4) _requireAuth(_showAccount);
-                if (index == 1) _openSearchDialog();
+                if (index == 3) _requireAuth(_showMessages);
+                if (index == 4) _requireAuth(_showProfile);
+                if (index == 1) _showExplore();
+                if (index == 0 && _followingOnly) _loadFeed();
               },
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -696,16 +781,16 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
                   ),
                   const SizedBox(width: 10),
                   OutlinedButton(
-                    onPressed: () => _requireAuth(
-                      () => _showNotice(
-                        'Tính năng theo dõi sẽ được kết nối sau.',
-                      ),
-                    ),
+                    onPressed: () => _toggleFollow(post.ownerId),
                     style: OutlinedButton.styleFrom(
                       minimumSize: const Size(82, 30),
                       padding: const EdgeInsets.symmetric(horizontal: 12),
                     ),
-                    child: const Text('Theo dõi'),
+                    child: Text(
+                      _followingIds.contains(post.ownerId)
+                          ? 'Đang theo dõi'
+                          : 'Theo dõi',
+                    ),
                   ),
                 ],
               ),
@@ -761,16 +846,19 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
             ),
             const SizedBox(width: 10),
             OutlinedButton(
-              onPressed: () => _requireAuth(
-                () => _showNotice('Tính năng theo dõi sẽ được kết nối sau.'),
-              ),
+              onPressed: () => _toggleFollow(post.ownerId),
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white,
                 side: const BorderSide(color: Colors.white70),
                 minimumSize: const Size(80, 30),
                 padding: const EdgeInsets.symmetric(horizontal: 10),
               ),
-              child: const Text('Theo dõi', style: TextStyle(fontSize: 12)),
+              child: Text(
+                _followingIds.contains(post.ownerId)
+                    ? 'Đang theo dõi'
+                    : 'Theo dõi',
+                style: const TextStyle(fontSize: 12),
+              ),
             ),
           ],
         ),
@@ -803,26 +891,22 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
   }
 
   Widget _actionRail(int index, _FeedPost post, {required bool compact}) {
-    final liked = _liked.contains(index);
-    final saved = _saved.contains(index);
+    final liked = _liked.contains(post.videoId);
+    final saved = _saved.contains(post.videoId);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         _actionButton(
           icon: liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-          label: _compactCount(post.likes + (liked ? 1 : 0)),
+          label: _compactCount(_likeCounts[post.videoId] ?? post.likes),
           color: liked ? const Color(0xFFFF3B69) : null,
           compact: compact,
-          onTap: () => _requireAuth(
-            () => setState(
-              () => liked ? _liked.remove(index) : _liked.add(index),
-            ),
-          ),
+          onTap: () => _toggleLike(post),
         ),
         const SizedBox(height: 18),
         _actionButton(
           icon: Icons.mode_comment_rounded,
-          label: _compactCount(post.comments),
+          label: _compactCount(_commentCounts[post.videoId] ?? post.comments),
           compact: compact,
           onTap: () => _showComments(post),
         ),
@@ -831,23 +915,24 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
           icon: saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
           label: 'Lưu',
           compact: compact,
-          onTap: () => _requireAuth(
-            () => setState(
-              () => saved ? _saved.remove(index) : _saved.add(index),
-            ),
-          ),
+          onTap: () => _toggleSaved(post),
         ),
         const SizedBox(height: 18),
         _actionButton(
           icon: Icons.share_rounded,
           label: 'Chia sẻ',
           compact: compact,
-          onTap: () => _showNotice('Đã mở tùy chọn chia sẻ.'),
+          onTap: () => _shareVideo(post),
         ),
         const SizedBox(height: 20),
         GestureDetector(
           onTap: () => _requireAuth(
-            () => _showNotice('Hồ sơ người đăng sẽ được bổ sung sau.'),
+            () => _showPublicUser({
+              'user_id': post.ownerId,
+              'username': post.username,
+              'display_name': post.displayName,
+              'avatar_url': post.avatar,
+            }),
           ),
           child: _avatar(post.avatar, radius: compact ? 19 : 22, border: true),
         ),
@@ -945,12 +1030,12 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
 
   void _previousPost() {
     final next = (_currentPost - 1 + _posts.length) % _posts.length;
-    setState(() => _currentPost = next);
+    _onPageChanged(next);
   }
 
   void _nextPost() {
     final next = (_currentPost + 1) % _posts.length;
-    setState(() => _currentPost = next);
+    _onPageChanged(next);
   }
 
   void _showNotice(String text) {
@@ -1007,200 +1092,331 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
   }
 
   void _showNotifications() {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 26),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Thông báo',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              const ListTile(
-                leading: CircleAvatar(
-                  child: Icon(Icons.favorite, color: Colors.pink),
-                ),
-                title: Text('Chào mừng bạn đến với SocialFlow'),
-                subtitle: Text('Kết nối và chia sẻ nội dung tích cực nhé.'),
-              ),
-              const ListTile(
-                leading: CircleAvatar(child: Icon(Icons.shield_outlined)),
-                title: Text('Kiểm duyệt AI đang hoạt động'),
-                subtitle: Text(
-                  'Bình luận có thể được phân tích để giữ cộng đồng an toàn.',
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showAccount() {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _avatar(_user['avatar_url']?.toString(), radius: 36),
-              const SizedBox(height: 12),
-              Text(
-                _displayName,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(
-                '@${_user['username'] ?? ''}',
-                style: const TextStyle(color: Color(0xFF777985)),
-              ),
-              const SizedBox(height: 8),
-              Text('${_user['email'] ?? ''}'),
-              const SizedBox(height: 20),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.pop(context);
-                  widget.onLogout();
-                },
-                icon: const Icon(Icons.logout_rounded),
-                label: const Text('Đăng xuất'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showComments(_FeedPost post) {
+    final token = _token;
+    if (token == null) {
+      _requireAuth(() {});
+      return;
+    }
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (context) => _CommentsSheet(
-        post: post,
+      builder: (_) => UserNotificationsSheet(api: _feedApi, token: token),
+    );
+  }
+
+  void _showComments(_FeedPost post) {
+    final token = _token;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => CommentsSheet(
+        videoId: post.videoId,
         api: _feedApi,
         canComment: widget.user != null,
+        token: token,
+        currentUserId: (_user['user_id'] as num?)?.toInt(),
         onLoginRequired: widget.onLoginRequired,
+        onCommentsCountChanged: (count) {
+          if (mounted) setState(() => _commentCounts[post.videoId] = count);
+        },
       ),
     );
   }
 
-  Future<void> _openSearchDialog() async {
-    final query = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Tìm kiếm'),
-        content: TextField(
-          controller: _searchController,
-          autofocus: true,
-          textInputAction: TextInputAction.search,
-          decoration: const InputDecoration(
-            hintText: 'Video hoặc tên người dùng',
-            prefixIcon: Icon(Icons.search_rounded),
-          ),
-          onSubmitted: (value) => Navigator.pop(dialogContext, value),
+  void _showProfile() {
+    if (widget.user == null || _token == null) {
+      widget.onLoginRequired();
+      return;
+    }
+    setState(() {
+      _isProfile = true;
+      _isExplore = false;
+      _mobileTab = 4;
+    });
+  }
+
+  void _showHome() {
+    setState(() {
+      _isProfile = false;
+      _isExplore = false;
+      _mobileTab = 0;
+    });
+    if (_followingOnly) _loadFeed();
+  }
+
+  void _showExplore() => setState(() {
+    _isExplore = true;
+    _isProfile = false;
+    _mobileTab = 1;
+  });
+
+  Widget _profilePage() {
+    final token = _token;
+    if (token == null)
+      return Center(
+        child: FilledButton(
+          onPressed: widget.onLoginRequired,
+          child: const Text('Đăng nhập để xem hồ sơ'),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Đóng'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(dialogContext, _searchController.text),
-            child: const Text('Tìm'),
-          ),
-        ],
+      );
+    return ProfileScreen(
+      user: _user,
+      api: _feedApi,
+      token: token,
+      onOpenVideo: _showProfileVideo,
+      onOpenPoints: _showPoints,
+      onOpenNotifications: _showNotifications,
+      onLogout: widget.onLogout,
+    );
+  }
+
+  Widget _explorePage() => ExploreScreen(
+    api: _feedApi,
+    token: _token,
+    initialQuery: _exploreQuery,
+    onOpenVideo: _showProfileVideo,
+    onOpenUser: _showPublicUser,
+  );
+
+  Future<void> _toggleFollow(int userId) async {
+    final token = _token;
+    if (token == null) {
+      _requireAuth(() {});
+      return;
+    }
+    final follow = !_followingIds.contains(userId);
+    try {
+      await _feedApi.followUser(userId, token, follow: follow);
+      if (mounted)
+        setState(() {
+          if (follow) {
+            _followingIds.add(userId);
+          } else {
+            _followingIds.remove(userId);
+          }
+        });
+    } catch (error) {
+      if (mounted) _showNotice('Không cập nhật được theo dõi: $error');
+    }
+  }
+
+  Future<void> _toggleLike(_FeedPost post) async {
+    final token = _token;
+    if (token == null) {
+      _requireAuth(() {});
+      return;
+    }
+    final liked = !_liked.contains(post.videoId);
+    try {
+      final result = await _feedApi.setLike(post.videoId, token, liked: liked);
+      if (!mounted) return;
+      setState(() {
+        if (liked) {
+          _liked.add(post.videoId);
+        } else {
+          _liked.remove(post.videoId);
+        }
+        _likeCounts[post.videoId] =
+            (result['likes_count'] as num? ?? post.likes).toInt();
+      });
+    } catch (error) {
+      if (mounted) _showNotice('Không cập nhật được lượt thích: $error');
+    }
+  }
+
+  Future<void> _toggleSaved(_FeedPost post) async {
+    final token = _token;
+    if (token == null) {
+      _requireAuth(() {});
+      return;
+    }
+    final saved = !_saved.contains(post.videoId);
+    try {
+      await _feedApi.setSaved(post.videoId, token, saved: saved);
+      if (!mounted) return;
+      setState(() {
+        if (saved) {
+          _saved.add(post.videoId);
+        } else {
+          _saved.remove(post.videoId);
+        }
+      });
+      _showNotice(saved ? 'Đã lưu video.' : 'Đã bỏ lưu video.');
+    } catch (error) {
+      if (mounted) _showNotice('Không cập nhật được video đã lưu: $error');
+    }
+  }
+
+  Future<void> _recordVideoView(int videoId) async {
+    final token = _token;
+    if (token == null) return;
+    try {
+      final data = await _feedApi.recordView(videoId, token);
+      final count = (data['views_count'] as num?)?.toInt();
+      if (count != null && mounted)
+        setState(() {
+          for (var i = 0; i < _posts.length; i++) {
+            if (_posts[i].videoId == videoId)
+              _posts[i] = _posts[i].withViews(count);
+          }
+        });
+    } catch (_) {}
+  }
+
+  void _onPageChanged(int index) {
+    setState(() => _currentPost = index);
+    if (index >= 0 && index < _posts.length)
+      _recordVideoView(_posts[index].videoId);
+    if (!_followingOnly && index == _posts.length - 1)
+      _loadNextRecommendationCycle();
+  }
+
+  Future<void> _loadNextRecommendationCycle() async {
+    final token = _token;
+    if (token == null || _loadingMore || _posts.isEmpty) return;
+    _loadingMore = true;
+    try {
+      final rows = await _feedApi.loadRecommendations(token);
+      if (!mounted || rows.isEmpty) return;
+      final fresh = rows.map(_FeedPost.fromJson).toList();
+      final known = _posts.map((post) => post.videoId).toSet();
+      final newPosts = fresh
+          .where((post) => !known.contains(post.videoId))
+          .toList();
+      if (newPosts.isEmpty) {
+        setState(() {
+          _posts
+            ..clear()
+            ..addAll(fresh);
+          _currentPost = 0;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_pageController.hasClients) _pageController.jumpToPage(0);
+        });
+      } else {
+        setState(() {
+          _posts.addAll(newPosts);
+          for (final post in newPosts) {
+            _likeCounts[post.videoId] = post.likes;
+            _commentCounts[post.videoId] = post.comments;
+          }
+        });
+      }
+    } catch (error) {
+      debugPrint('Recommendation load failed: $error');
+    } finally {
+      _loadingMore = false;
+    }
+  }
+
+  void _showMessages({Map<String, dynamic>? video}) {
+    final token = _token;
+    if (token == null) {
+      _requireAuth(() {});
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => MessagesSheet(api: _feedApi, token: token, video: video),
+    );
+  }
+
+  void _shareVideo(_FeedPost post) => _requireAuth(
+    () => _showMessages(video: {'video_id': post.videoId, 'title': post.title}),
+  );
+
+  void _showPoints() {
+    final token = _token;
+    if (token == null) {
+      _requireAuth(() {});
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => AccountPointsSheet(
+        api: _feedApi,
+        token: token,
+        onVideoCommentsCountChanged: (id, count) {
+          if (mounted) setState(() => _commentCounts[id] = count);
+        },
       ),
     );
-    if (query != null) _searchPublic(query);
   }
 
   Future<void> _searchPublic(String query) async {
     final term = query.trim();
     if (term.isEmpty) return;
-    try {
-      final results = await _feedApi.search(term);
-      if (mounted) _showSearchResults(term, results);
-    } catch (error) {
-      if (mounted) _showNotice('Tìm kiếm thất bại: $error');
-    }
+    setState(() => _exploreQuery = term);
+    _showExplore();
   }
 
-  void _showSearchResults(String term, Map<String, dynamic> results) {
-    final videos = (results['videos'] as List<dynamic>? ?? [])
-        .map((item) => Map<String, dynamic>.from(item as Map))
-        .toList();
-    final users = (results['users'] as List<dynamic>? ?? [])
-        .map((item) => Map<String, dynamic>.from(item as Map))
-        .toList();
-
-    showModalBottomSheet<void>(
+  void _showProfileVideo(Map<String, dynamic> json) {
+    final post = _FeedPost.fromJson(json);
+    _recordVideoView(post.videoId);
+    final screen = MediaQuery.sizeOf(context);
+    showDialog<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        child: SizedBox(
-          height: MediaQuery.sizeOf(sheetContext).height * 0.75,
-          child: ListView(
+      barrierColor: Colors.black87,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: const Color(0xFF111116),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 520,
+            maxHeight: screen.height * .9,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: IconButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  icon: const Icon(Icons.close, color: Colors.white),
+                ),
+              ),
+              Flexible(
+                child: AspectRatio(
+                  aspectRatio: 9 / 16,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: _media(post, mobile: true, active: true),
+                  ),
+                ),
+              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: Text('Kết quả cho “$term”'),
-              ),
-              const ListTile(
-                title: Text(
-                  'Video',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-              if (videos.isEmpty)
-                const ListTile(title: Text('Không tìm thấy video.')),
-              ...videos.map((video) {
-                final owner = Map<String, dynamic>.from(
-                  (video['owner'] as Map?) ?? const {},
-                );
-                return ListTile(
-                  leading: const Icon(Icons.play_circle_outline_rounded),
-                  title: Text((video['title'] ?? 'Video').toString()),
-                  subtitle: Text('@${owner['username'] ?? 'user'}'),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    _openSearchedVideo(video);
-                  },
-                );
-              }),
-              const Divider(),
-              const ListTile(
-                title: Text(
-                  'Người dùng',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-              ),
-              if (users.isEmpty)
-                const ListTile(title: Text('Không tìm thấy người dùng.')),
-              ...users.map(
-                (user) => ListTile(
-                  leading: const Icon(Icons.person_outline_rounded),
-                  title: Text((user['display_name'] ?? '').toString()),
-                  subtitle: Text('@${user['username'] ?? 'user'}'),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    _showPublicUser(user);
-                  },
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      post.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    if ((post.description ?? '').isNotEmpty)
+                      Text(
+                        post.description!,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    Text(
+                      '@${post.username}',
+                      style: const TextStyle(color: Colors.white54),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -1208,21 +1424,6 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
         ),
       ),
     );
-  }
-
-  void _openSearchedVideo(Map<String, dynamic> json) {
-    final post = _FeedPost.fromJson(json);
-    var index = _posts.indexWhere((item) => item.videoId == post.videoId);
-    setState(() {
-      if (index < 0) {
-        _posts.insert(0, post);
-        index = 0;
-      }
-      _currentPost = index;
-    });
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_pageController.hasClients) _pageController.jumpToPage(index);
-    });
   }
 
   void _showPublicUser(Map<String, dynamic> user) {
@@ -1242,15 +1443,15 @@ class _UserHomeScreenState extends State<UserHomeScreen> {
   }
 
   void _likeFromDoubleTap(_FeedPost post) {
-    final index = _posts.indexWhere((item) => item.videoId == post.videoId);
-    if (index < 0) return;
-    _requireAuth(() => setState(() => _liked.add(index)));
+    if (_liked.contains(post.videoId)) return;
+    _toggleLike(post);
   }
 }
 
 class _FeedPost {
   const _FeedPost({
     required this.videoId,
+    required this.ownerId,
     required this.title,
     required this.description,
     required this.username,
@@ -1269,6 +1470,7 @@ class _FeedPost {
     );
     return _FeedPost(
       videoId: (json['video_id'] as num).toInt(),
+      ownerId: (owner['user_id'] as num? ?? 0).toInt(),
       title: (json['title'] ?? 'Video').toString(),
       description: json['description']?.toString(),
       username: (owner['username'] ?? 'user').toString(),
@@ -1284,6 +1486,7 @@ class _FeedPost {
   }
 
   final int videoId;
+  final int ownerId;
   final String title;
   final String? description;
   final String username;
@@ -1294,6 +1497,21 @@ class _FeedPost {
   final int likes;
   final int comments;
   final int views;
+
+  _FeedPost withViews(int value) => _FeedPost(
+    videoId: videoId,
+    ownerId: ownerId,
+    title: title,
+    description: description,
+    username: username,
+    displayName: displayName,
+    avatar: avatar,
+    videoUrl: videoUrl,
+    thumbnailUrl: thumbnailUrl,
+    likes: likes,
+    comments: comments,
+    views: value,
+  );
 }
 
 class _PreviewBadge extends StatelessWidget {

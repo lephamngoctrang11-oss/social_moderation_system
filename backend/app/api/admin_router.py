@@ -5,7 +5,7 @@ from typing import Optional
 from datetime import datetime, timedelta
 from sqlalchemy import func, cast, Date
 from backend.app.core.database import get_db
-from backend.app.models.moderation import User, Video, Comment, AIAnalysis, Warning, AuditLog
+from backend.app.models.moderation import AdminNotification, User, Video, Comment, AIAnalysis, Warning, AuditLog
 router = APIRouter()
 
 class ResolutionRequest(BaseModel):
@@ -22,6 +22,52 @@ def get_dashboard_stats(db: Session = Depends(get_db)):
         "total_comments": db.query(Comment).count(),
         "pending_warnings": db.query(Warning).filter(Warning.status == "PENDING").count()
     }
+
+@router.get("/notifications", summary="Thông báo bình luận cần admin kiểm duyệt")
+def get_admin_notifications(
+    admin_id: int | None = Query(None),
+    unread_only: bool = Query(False),
+    limit: int = Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
+    query = db.query(AdminNotification)
+    if admin_id is not None:
+        query = query.filter(
+            (AdminNotification.admin_id == admin_id)
+            | (AdminNotification.admin_id.is_(None))
+        )
+    if unread_only:
+        query = query.filter(AdminNotification.is_read == 0)
+    rows = query.order_by(AdminNotification.created_at.desc()).limit(limit).all()
+    return {
+        "status": "success",
+        "notifications": [
+            {
+                "notification_id": row.notification_id,
+                "admin_id": row.admin_id,
+                "warning_id": row.warning_id,
+                "title": row.title,
+                "message": row.message,
+                "is_read": row.is_read,
+                "created_at": row.created_at,
+            }
+            for row in rows
+        ],
+    }
+
+@router.post("/notifications/{notification_id}/read", summary="Đánh dấu thông báo admin đã đọc")
+def mark_admin_notification_read(
+    notification_id: int,
+    db: Session = Depends(get_db),
+):
+    notification = db.query(AdminNotification).filter(
+        AdminNotification.notification_id == notification_id
+    ).first()
+    if notification is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy thông báo.")
+    notification.is_read = True
+    db.commit()
+    return {"status": "success"}
 
 @router.get(
     "/dashboard/analytics",
