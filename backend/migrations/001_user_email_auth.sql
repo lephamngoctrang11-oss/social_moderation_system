@@ -1,4 +1,7 @@
 /* Run once against SocialModerationDB before using the user auth endpoints. */
+USE SocialModerationDB;
+GO
+
 IF COL_LENGTH('dbo.Users', 'email') IS NULL
     ALTER TABLE dbo.Users ADD email NVARCHAR(255) NULL;
 GO
@@ -28,9 +31,9 @@ BEGIN
         display_name NVARCHAR(100) NOT NULL,
         password_hash NVARCHAR(255) NOT NULL,
         code_hash NVARCHAR(64) NOT NULL,
-        expires_at DATETIME2 NOT NULL,
+        expires_at DATETIME NOT NULL,
         attempts INT NOT NULL CONSTRAINT DF_User_Email_OTPs_attempts DEFAULT (0),
-        updated_at DATETIME2 NOT NULL
+        updated_at DATETIME NOT NULL
     );
 END;
 GO

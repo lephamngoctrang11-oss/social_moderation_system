@@ -2,6 +2,7 @@ import hashlib
 import hmac
 import secrets
 from datetime import datetime, timedelta
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from jose import jwt
@@ -28,12 +29,19 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     username: str = Field(min_length=3, max_length=50, pattern=r"^[A-Za-z0-9_.-]+$")
     display_name: str = Field(min_length=1, max_length=100)
-    password: str = Field(min_length=8, max_length=72)
+    password: str = Field(min_length=8, max_length=256)
 
-    @field_validator("username", "display_name")
+    @field_validator("username", "display_name", mode="before")
     @classmethod
-    def trim_text(cls, value: str) -> str:
-        return value.strip()
+    def trim_text(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
+
+    @field_validator("password")
+    @classmethod
+    def bcrypt_password_limit(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Mật khẩu tối đa 72 byte khi mã hóa UTF-8.")
+        return value
 
 
 class VerifyOTPRequest(BaseModel):
@@ -43,7 +51,14 @@ class VerifyOTPRequest(BaseModel):
 
 class UserLoginRequest(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=1, max_length=72)
+    password: str = Field(min_length=1, max_length=256)
+
+    @field_validator("password")
+    @classmethod
+    def bcrypt_password_limit(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Mật khẩu tối đa 72 byte khi mã hóa UTF-8.")
+        return value
 
 
 def _normalized_email(email: str) -> str:

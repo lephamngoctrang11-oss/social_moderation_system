@@ -2,9 +2,11 @@
 venv/
 ENV/
 env/
+backend/.env
 __pycache__/
 *.pyc
 *.pyo
+backend/uploads/videos/*.mp4
 
 # Model / Data file nặng (nếu không muốn đưa pkl lên)
 *.pkl

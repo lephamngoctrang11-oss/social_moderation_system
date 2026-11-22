@@ -8,11 +8,27 @@ GO
 CREATE TABLE Users (
     user_id INT IDENTITY(1,1) PRIMARY KEY,
     username NVARCHAR(50) NOT NULL UNIQUE,
+    email NVARCHAR(255) NULL,
+    password_hash NVARCHAR(255) NULL,
+    email_verified BIT NOT NULL DEFAULT 0,
     display_name NVARCHAR(100) NOT NULL,
-    avatar_url NVARCHAR(255) NULL,
+    avatar_url NVARCHAR(255) NOT NULL DEFAULT '/uploads/avatars/avata1.jpg',
     status NVARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'warned', 'restricted', 'banned')),
     created_at DATETIME NOT NULL DEFAULT GETDATE(),
     updated_at DATETIME NOT NULL DEFAULT GETDATE()
+);
+CREATE UNIQUE INDEX UX_Users_email ON Users(email) WHERE email IS NOT NULL;
+
+-- Pending registrations. OTP values are stored as keyed hashes, never as plain text.
+CREATE TABLE User_Email_OTPs (
+    email NVARCHAR(255) NOT NULL PRIMARY KEY,
+    username NVARCHAR(50) NOT NULL,
+    display_name NVARCHAR(100) NOT NULL,
+    password_hash NVARCHAR(255) NOT NULL,
+    code_hash NVARCHAR(64) NOT NULL,
+    expires_at DATETIME NOT NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    updated_at DATETIME NOT NULL
 );
 
 -- 3. Bảng Videos (Phiên bản mở rộng hỗ trợ App kiểu TikTok)
@@ -54,7 +70,7 @@ CREATE TABLE AI_Analysis (
 -- 6. Bảng Risk_Assessments (Điểm rủi ro tài khoản)
 CREATE TABLE Risk_Assessments (
     assessment_id INT IDENTITY(1,1) PRIMARY KEY,
-    user_id INT NOT NULL FOREIGN KEY REFERENCES Users(user_id) ON DELETE CASCADE,
+    user_id INT NOT NULL UNIQUE FOREIGN KEY REFERENCES Users(user_id) ON DELETE CASCADE,
     risk_score FLOAT NOT NULL DEFAULT 0.0,
     risk_level NVARCHAR(20) NOT NULL DEFAULT 'LOW' CHECK (risk_level IN ('LOW', 'MEDIUM', 'HIGH', 'CRITICAL')),
     total_violations INT NOT NULL DEFAULT 0,
@@ -116,10 +132,8 @@ CREATE TABLE Audit_Logs (
 );
 GO
 
--- Tạo các Index tối ưu hóa tốc độ truy vấn
+-- Indexes used by video comment and moderation dashboard queries.
 CREATE INDEX IX_Comments_VideoId ON Comments(video_id);
 CREATE INDEX IX_Comments_ParentId ON Comments(parent_comment_id);
 CREATE INDEX IX_AI_Analysis_Flagged ON AI_Analysis(is_flagged);
-CREATE INDEX IX_Risk_User ON Risk_Assessments(user_id);
 GO
-

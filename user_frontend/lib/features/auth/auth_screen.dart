@@ -2,8 +2,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/auth_api.dart';
+import '../home/user_home_screen.dart';
 
-enum AuthMode { login, register, verify, signedIn }
+enum AuthMode { guest, login, register, verify, signedIn }
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -21,7 +22,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _password = TextEditingController();
   final _otp = TextEditingController();
 
-  AuthMode _mode = AuthMode.login;
+  AuthMode _mode = AuthMode.guest;
   bool _busy = false;
   bool _hidePassword = true;
   String _message = '';
@@ -99,7 +100,20 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_mode == AuthMode.signedIn) return _profile();
+    if (_mode == AuthMode.guest || _mode == AuthMode.signedIn) {
+      return UserHomeScreen(
+        user: _mode == AuthMode.signedIn ? _user : null,
+        onLoginRequired: () => setState(() {
+          _mode = AuthMode.login;
+          _message = '';
+        }),
+        onLogout: () => setState(() {
+          _mode = AuthMode.guest;
+          _user = null;
+          _password.clear();
+        }),
+      );
+    }
 
     final isRegister = _mode == AuthMode.register;
     final isVerify = _mode == AuthMode.verify;
@@ -193,8 +207,8 @@ class _AuthScreenState extends State<AuthScreen> {
                           ),
                         ] else ...[
                           TextFormField(
+                            controller: _email,
                             readOnly: true,
-                            initialValue: _email.text.trim(),
                             decoration: const InputDecoration(
                               labelText: 'Email nhận mã',
                               prefixIcon: Icon(Icons.mail_outline_rounded),
@@ -257,6 +271,14 @@ class _AuthScreenState extends State<AuthScreen> {
                                 : 'Chưa có tài khoản? Đăng ký',
                           ),
                         ),
+                        if (!isRegister && !isVerify)
+                          TextButton(
+                            onPressed: _busy ? null : () => setState(() {
+                              _mode = AuthMode.guest;
+                              _message = '';
+                            }),
+                            child: const Text('Tiếp tục xem không cần đăng nhập'),
+                          ),
                       ],
                     ),
                   ),
@@ -284,53 +306,4 @@ class _AuthScreenState extends State<AuthScreen> {
     );
   }
 
-  Widget _profile() {
-    final user = _user ?? {};
-    final avatar = user['avatar_url'] as String?;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Social Moderation'),
-        actions: [
-          TextButton.icon(
-            onPressed: () => setState(() {
-              _mode = AuthMode.login;
-              _user = null;
-              _password.clear();
-            }),
-            icon: const Icon(Icons.logout_rounded),
-            label: const Text('Đăng xuất'),
-          ),
-          const SizedBox(width: 12),
-        ],
-      ),
-      body: Center(
-        child: Card(
-          elevation: 0,
-          child: Padding(
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CircleAvatar(
-                  radius: 42,
-                  backgroundColor: const Color(0xFFEEF2FF),
-                  backgroundImage: avatar == null ? null : NetworkImage('$apiBaseUrl$avatar'),
-                  child: avatar == null ? const Icon(Icons.person, size: 42) : null,
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Xin chào, ${user['display_name'] ?? user['username'] ?? 'bạn'}!',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 6),
-                Text('${user['email'] ?? ''}', style: const TextStyle(color: Color(0xFF667085))),
-                const SizedBox(height: 18),
-                const Text('Tài khoản của bạn đã sẵn sàng.'),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

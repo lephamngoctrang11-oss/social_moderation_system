@@ -1,21 +1,41 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    text,
+    Unicode as String,
+    UnicodeText as Text,
+)
 from sqlalchemy.orm import relationship
 from backend.app.core.database import Base
 
 class User(Base):
     __tablename__ = "Users"
-    __table_args__ = {'extend_existing': True}
+    __table_args__ = (
+        Index("UX_Users_email", "email", unique=True, mssql_where=text("email IS NOT NULL")),
+        {"extend_existing": True},
+    )
     user_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     username = Column(String(50), unique=True, nullable=False)
-    email = Column(String(255), unique=True, nullable=True, index=True)
+    email = Column(String(255), nullable=True)
     password_hash = Column(String(255), nullable=True)
-    email_verified = Column(Boolean, default=False, nullable=False)
+    email_verified = Column(Boolean, default=False, server_default=text("0"), nullable=False)
     display_name = Column(String(100), nullable=False)
-    avatar_url = Column(String(255), nullable=True)
+    avatar_url = Column(
+        String(255),
+        default="/uploads/avatars/avata1.jpg",
+        server_default="/uploads/avatars/avata1.jpg",
+        nullable=False,
+    )
     status = Column(String(20), default="active", nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     comments = relationship("Comment", back_populates="author", foreign_keys="Comment.author_id")
     risk_assessment = relationship("RiskAssessment", back_populates="user", uselist=False)
@@ -42,8 +62,8 @@ class Video(Base):
     video_url = Column(String(255), nullable=True)
     thumbnail_url = Column(String(255), nullable=True)
     duration = Column(Integer, nullable=True)
-    views_count = Column(Integer, default=0)
-    likes_count = Column(Integer, default=0)
+    views_count = Column(Integer, default=0, nullable=False)
+    likes_count = Column(Integer, default=0, nullable=False)
     status = Column(String(20), default="active", nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 
@@ -117,3 +137,33 @@ class AuditLog(Base):
     target_id = Column(Integer, nullable=False)
     details = Column(Text, nullable=True)
     timestamp = Column(DateTime, default=datetime.utcnow)
+
+class Violation(Base):
+    __tablename__ = "Violations"
+    __table_args__ = (
+        CheckConstraint("severity BETWEEN 1 AND 5", name="CK_Violations_severity"),
+        {"extend_existing": True},
+    )
+    violation_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("Users.user_id"), nullable=False)
+    comment_id = Column(Integer, ForeignKey("Comments.comment_id"), nullable=True)
+    violation_type = Column(String(50), nullable=False)
+    severity = Column(Integer, nullable=False)
+    confirmed_by = Column(Integer, ForeignKey("Admin_Users.admin_id"), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+class ModerationAction(Base):
+    __tablename__ = "Moderation_Actions"
+    __table_args__ = (
+        CheckConstraint(
+            "action_type IN ('WARNING', 'RESTRICT_COMMENT', 'BAN_TEMPORARY', 'BAN_PERMANENT', 'UNBAN')",
+            name="CK_Moderation_Actions_action_type",
+        ),
+        {"extend_existing": True},
+    )
+    action_id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("Users.user_id"), nullable=False)
+    admin_id = Column(Integer, ForeignKey("Admin_Users.admin_id"), nullable=False)
+    action_type = Column(String(30), nullable=False)
+    reason = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
