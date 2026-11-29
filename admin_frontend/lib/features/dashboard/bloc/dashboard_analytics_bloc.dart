@@ -9,9 +9,13 @@ import 'dashboard_analytics_state.dart';
 
 class DashboardAnalyticsBloc
     extends Bloc<DashboardAnalyticsEvent, DashboardAnalyticsState> {
-  final String baseUrl = "http://127.0.0.1:8000/api/admin";
+  final String baseUrl = const String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://127.0.0.1:8000',
+  );
+  final String token;
 
-  DashboardAnalyticsBloc() : super(AnalyticsInitial()) {
+  DashboardAnalyticsBloc({required this.token}) : super(AnalyticsInitial()) {
     on<FetchAnalytics>(_onFetchAnalytics);
   }
 
@@ -22,14 +26,17 @@ class DashboardAnalyticsBloc
     emit(AnalyticsLoading());
     try {
       String url =
-          '$baseUrl/dashboard/analytics?filter_type=${event.filterType}';
+          '$baseUrl/api/admin/dashboard/analytics?filter_type=${event.filterType}';
       if (event.filterType == 'custom' &&
           event.startDate != null &&
           event.endDate != null) {
         url += '&start_date=${event.startDate}&end_date=${event.endDate}';
       }
 
-      final response = await http.get(Uri.parse(url));
+      final response = await http.get(
+        Uri.parse(url),
+        headers: {'Authorization': 'Bearer $token'},
+      );
       if (response.statusCode == 200) {
         final data = json.decode(response.body);
         final List<dynamic> list = data['analytics'];

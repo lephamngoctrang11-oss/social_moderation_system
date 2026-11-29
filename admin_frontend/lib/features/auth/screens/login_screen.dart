@@ -5,7 +5,7 @@ import '../bloc/login_event.dart';
 import '../bloc/login_state.dart';
 
 class LoginScreen extends StatefulWidget {
-  final Function(String, String)
+  final Function(int, String, String, String)
   onLoginSuccess; // Sửa từ VoidCallback thành Function nhận 2 tham số
 
   const LoginScreen({Key? key, required this.onLoginSuccess}) : super(key: key);
@@ -80,7 +80,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     );
 
                     // Truyền username và role ngược lên main.dart
-                    widget.onLoginSuccess(state.username, state.role);
+                    widget.onLoginSuccess(
+                      state.adminId,
+                      state.username,
+                      state.role,
+                      state.accessToken,
+                    );
                   } else if (state is LoginFailure) {
                     // SnackBar thất bại
                     ScaffoldMessenger.of(context).showSnackBar(

@@ -8,6 +8,7 @@ class ResolveWarningEvent extends ModerationEvent {
   final bool approve;
   final String actionName;
   final String notes;
+  final String accountAction;
 
   ResolveWarningEvent({
     required this.warningId,
@@ -15,5 +16,6 @@ class ResolveWarningEvent extends ModerationEvent {
     required this.approve,
     required this.actionName,
     required this.notes,
+    this.accountAction = 'NONE',
   });
 }

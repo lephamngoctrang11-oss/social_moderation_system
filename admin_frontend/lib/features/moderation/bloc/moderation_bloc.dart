@@ -6,9 +6,13 @@ import 'moderation_event.dart';
 import 'moderation_state.dart';
 
 class ModerationBloc extends Bloc<ModerationEvent, ModerationState> {
-  final String baseUrl = "http://127.0.0.1:8000/api/admin";
+  final String baseUrl = const String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://127.0.0.1:8000',
+  );
+  final String token;
 
-  ModerationBloc() : super(ModerationInitial()) {
+  ModerationBloc({required this.token}) : super(ModerationInitial()) {
     on<FetchPendingWarnings>(_onFetchPendingWarnings);
     on<ResolveWarningEvent>(_onResolveWarning);
   }
@@ -19,7 +23,10 @@ class ModerationBloc extends Bloc<ModerationEvent, ModerationState> {
   ) async {
     emit(ModerationLoading());
     try {
-      final response = await http.get(Uri.parse('$baseUrl/warnings/pending'));
+      final response = await http.get(
+        Uri.parse('$baseUrl/api/admin/warnings/pending'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
       if (response.statusCode == 200) {
         final List<dynamic> data = json.decode(response.body);
         final warnings = data.map((e) => WarningModel.fromJson(e)).toList();
@@ -42,13 +49,17 @@ class ModerationBloc extends Bloc<ModerationEvent, ModerationState> {
   ) async {
     try {
       final response = await http.post(
-        Uri.parse('$baseUrl/warnings/${event.warningId}/resolve'),
-        headers: {"Content-Type": "application/json"},
+        Uri.parse('$baseUrl/api/admin/warnings/${event.warningId}/resolve'),
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer $token",
+        },
         body: json.encode({
           "admin_id": event.adminId,
           "action_name": event.actionName,
           "approve": event.approve,
           "notes": event.notes,
+          "account_action": event.accountAction,
         }),
       );
 

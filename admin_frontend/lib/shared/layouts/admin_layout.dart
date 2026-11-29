@@ -10,6 +10,8 @@ class AdminLayout extends StatelessWidget {
   currentRoute; // Để biết đang đứng ở trang nào, sáng icon Sidebar tương ứng
   final String username;
   final String role;
+  final String token;
+  final int adminId;
 
   const AdminLayout({
     Key? key,
@@ -17,6 +19,8 @@ class AdminLayout extends StatelessWidget {
     required this.currentRoute,
     required this.username,
     required this.role,
+    required this.token,
+    required this.adminId,
   }) : super(key: key);
 
   @override
@@ -279,7 +283,7 @@ class AdminLayout extends StatelessWidget {
               context,
               MaterialPageRoute(
                 builder: (context) =>
-                    DashboardContent(username: username, role: role),
+                    DashboardContent(username: username, role: role, token: token),
               ),
             );
           } else if (route == "/moderation") {
@@ -287,8 +291,8 @@ class AdminLayout extends StatelessWidget {
               context,
               MaterialPageRoute(
                 builder: (context) => BlocProvider(
-                  create: (context) => ModerationBloc(),
-                  child: ModerationContent(), // Truyền sang trang kiểm duyệt
+                  create: (context) => ModerationBloc(token: token),
+                  child: ModerationContent(adminId: adminId, role: role, token: token),
                 ),
               ),
             );

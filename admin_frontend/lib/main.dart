@@ -15,8 +15,10 @@ class AdminApp extends StatefulWidget {
 
 class _AdminAppState extends State<AdminApp> {
   bool _isLoggedIn = false;
+  int _adminId = 0;
   String _loggedUsername = "";
   String _loggedRole = "";
+  String _accessToken = "";
 
   @override
   Widget build(BuildContext context) {
@@ -28,13 +30,25 @@ class _AdminAppState extends State<AdminApp> {
         useMaterial3: true,
       ),
       home: _isLoggedIn
-          ? MainShell(username: _loggedUsername, role: _loggedRole)
+          ? MainShell(
+              adminId: _adminId,
+              username: _loggedUsername,
+              role: _loggedRole,
+              token: _accessToken,
+              onLogout: () => setState(() {
+                _isLoggedIn = false;
+                _adminId = 0;
+                _accessToken = '';
+              }),
+            )
           : LoginScreen(
-              onLoginSuccess: (username, role) {
+              onLoginSuccess: (userId, username, role, token) {
                 setState(() {
                   _isLoggedIn = true;
+                  _adminId = userId;
                   _loggedUsername = username;
                   _loggedRole = role;
+                  _accessToken = token;
                 });
               },
             ),

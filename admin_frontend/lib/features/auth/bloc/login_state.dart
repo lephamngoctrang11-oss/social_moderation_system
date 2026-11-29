@@ -9,12 +9,14 @@ class LoginSuccess extends LoginState {
   final int adminId;
   final String username; // Thêm username
   final String role;
+  final String accessToken;
 
   LoginSuccess({
     required this.message,
     required this.adminId,
     required this.username,
     required this.role,
+    required this.accessToken,
   });
 }
 

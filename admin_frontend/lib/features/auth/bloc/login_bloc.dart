@@ -6,7 +6,10 @@ import 'login_state.dart';
 
 class LoginBloc extends Bloc<LoginEvent, LoginState> {
   // Địa chỉ API FastAPI Backend
-  final String baseUrl = "http://127.0.0.1:8000/api/auth";
+  final String baseUrl = const String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://127.0.0.1:8000',
+  );
 
   LoginBloc() : super(LoginInitial()) {
     on<LoginSubmitted>(_onLoginSubmitted);
@@ -19,7 +22,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
     emit(LoginLoading());
     try {
       final response = await http.post(
-        Uri.parse('$baseUrl/login'),
+        Uri.parse('$baseUrl/api/auth/login'),
         headers: {"Content-Type": "application/json"},
         body: json.encode({
           "username": event.username,
@@ -35,6 +38,7 @@ class LoginBloc extends Bloc<LoginEvent, LoginState> {
             adminId: data['admin_id'],
             username: data['username'], // Lấy username từ API
             role: data['role'],
+            accessToken: data['access_token'],
           ),
         );
       } else {
